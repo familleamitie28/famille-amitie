@@ -1,1 +1,213 @@
 
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FAM'UNITY – Cotisations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--nuit:#14213d;--or:#e9a23b;--fond:#f6f7f9;--sauge:#dce8e2;--corail:#c4513a;--vert:#1f7a5a;--texte:#1d2433;--doux:#5d667a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;margin:0}
+header{background:var(--nuit);color:#fff;padding:28px 20px 24px;border-bottom:6px solid var(--or)}
+.wrap{max-width:720px;margin:0 auto}
+header h1{font-size:2.2rem;font-weight:800;letter-spacing:.02em}
+header h1 span{color:var(--or)}
+.trio{font-size:.8rem;letter-spacing:.12em;margin:4px 0 10px;color:#c9d1e6}
+.slogan{margin:0;font-size:1rem;color:#fff;opacity:.9}
+main{padding:20px}
+.carte{background:#fff;border:1px solid #e1e5ec;border-radius:14px;padding:18px;margin-bottom:16px}
+label{display:block;font-weight:600;margin:12px 0 4px;font-size:.92rem}
+input,select{width:100%;padding:12px;border:1px solid #c5ccd8;border-radius:10px;font:inherit;background:#fff}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--or);outline-offset:1px}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 16px;cursor:pointer;background:var(--nuit);color:#fff}
+button.second{background:#e8ebf1;color:var(--nuit)}
+button.petit{padding:8px 12px;font-size:.85rem}
+.ligne{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.ligne>*{flex:1}
+.msg{margin-top:12px;font-size:.92rem;color:var(--corail)}
+.msg.ok{color:var(--vert)}
+.haut{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.haut p{margin:0;color:var(--doux)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.stat{background:var(--sauge);border-radius:14px;padding:14px}
+.stat b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:1.3rem}
+.stat.att{background:#f7e3dc}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #edf0f5}
+.item:last-child{border-bottom:0}
+.item small{color:var(--doux);display:block}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.78rem;font-weight:700}
+.paye{background:#d4efe3;color:#145c43}
+.en_attente{background:#fbe0d8;color:#8f3523}
+.droite{text-align:right}
+details{margin-bottom:16px}
+summary{cursor:pointer;font-family:"Bricolage Grotesque",sans-serif;font-weight:600;font-size:1.1rem;padding:6px 0}
+.vide{color:var(--doux);text-align:center;padding:18px 0}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>FAM'<span>UNITY</span></h1>
+<p class="trio">FAMILY • FRIENDSHIP • SOLIDARITY</p>
+<p class="slogan">L'amitié nous unit, la famille nous rassemble.</p>
+</div></header>
+<main class="wrap" id="app"></main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SUPABASE_URL = "https://gtshodfihglxahxirzmq.supabase.co";
+const SUPABASE_KEY = "sb_publishable_pwhfCdKaJerRa7mnqn-aUg_TrJCO5IJ";
+const DEVISE = "XOF";
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const app = document.getElementById("app");
+let me = null, cotis = [], membres = [], filtre = "";
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const argent = n => Number(n).toLocaleString("fr-FR", {style:"currency", currency:DEVISE});
+const mois = p => { const [a,m] = String(p).split("-"); const d = new Date(a, (m||1)-1, 1); return isNaN(d) ? p : d.toLocaleDateString("fr-FR",{month:"long",year:"numeric"}); };
+const aujourdhui = () => new Date().toISOString().slice(0,10);
+const dire = (id, texte, ok) => { const e = document.getElementById(id); if(e){ e.textContent = texte; e.className = "msg" + (ok ? " ok" : ""); } };
+
+function ecranConnexion(){
+  app.innerHTML = `<div class="carte">
+    <h2>Connexion</h2>
+    <label for="email">Adresse e-mail</label>
+    <input id="email" type="email" autocomplete="email" placeholder="prenom@exemple.com">
+    <label for="mdp">Mot de passe</label>
+    <input id="mdp" type="password" autocomplete="current-password" placeholder="6 caractères minimum">
+    <div class="ligne">
+      <button id="btn-connexion">Se connecter</button>
+      <button id="btn-inscription" class="second">Créer mon compte</button>
+    </div>
+    <div id="msg" class="msg"></div>
+  </div>`;
+  document.getElementById("btn-connexion").onclick = async () => {
+    const { error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: mdp.value });
+    if (error) return dire("msg", "Connexion impossible : vérifie ton e-mail et ton mot de passe.");
+    demarrer();
+  };
+  document.getElementById("btn-inscription").onclick = async () => {
+    if (mdp.value.length < 6) return dire("msg", "Choisis un mot de passe d’au moins 6 caractères.");
+    const { data, error } = await sb.auth.signUp({ email: email.value.trim(), password: mdp.value });
+    if (error) return dire("msg", "Création impossible : " + error.message);
+    if (data.session) return demarrer();
+    dire("msg", "Compte créé. Ouvre l’e-mail de confirmation reçu, puis reviens te connecter.", true);
+  };
+}
+
+async function charger(){
+  const { data:{ user } } = await sb.auth.getUser();
+  const r1 = await sb.from("membres").select("*").eq("user_id", user.id).maybeSingle();
+  me = r1.data;
+  const r2 = await sb.from("liste_cotisations").select("*").order("periode", {ascending:false});
+  cotis = r2.data || [];
+  membres = [];
+  if (me && me.est_admin){
+    const r3 = await sb.from("membres").select("*").order("nom");
+    membres = r3.data || [];
+  }
+}
+
+function ecranPrincipal(){
+  const admin = me && me.est_admin;
+  const payees = cotis.filter(c => c.statut === "paye");
+  const attente = cotis.filter(c => c.statut !== "paye");
+  const somme = l => l.reduce((t,c) => t + Number(c.montant), 0);
+  const liste = cotis.filter(c => c.nom.toLowerCase().includes(filtre.toLowerCase()));
+
+  let html = `<div class="haut"><p>${me ? "Bonjour " + esc(me.nom) : "Bienvenue"}</p>
+    <button class="second petit" id="btn-sortir">Se déconnecter</button></div>`;
+
+  if (!me) html += `<div class="carte"><b>Ton e-mail n’est pas encore enregistré comme membre.</b>
+    <p class="msg" style="color:var(--doux)">Demande à l’administrateur de t’ajouter, puis crée ton compte avec la même adresse e-mail.</p></div>`;
+
+  html += `<div class="stats">
+    <div class="stat"><b>${argent(somme(payees))}</b>déjà payé (${payees.length})</div>
+    <div class="stat att"><b>${argent(somme(attente))}</b>en attente (${attente.length})</div></div>`;
+
+  html += `<div class="carte"><h2>Cotisations</h2>
+    <label for="cherche">Chercher un membre</label>
+    <input id="cherche" type="search" placeholder="Nom du membre" value="${esc(filtre)}">
+    <div id="liste">${listeHtml(liste, admin)}</div></div>`;
+
+  if (admin) html += panneauAdmin();
+  app.innerHTML = html;
+
+  document.getElementById("btn-sortir").onclick = async () => { await sb.auth.signOut(); ecranConnexion(); };
+  document.getElementById("cherche").oninput = e => {
+    filtre = e.target.value;
+    const l = cotis.filter(c => c.nom.toLowerCase().includes(filtre.toLowerCase()));
+    document.getElementById("liste").innerHTML = listeHtml(l, admin); brancherBoutons();
+  };
+  brancherBoutons();
+  if (admin) brancherAdmin();
+}
+
+function listeHtml(l, admin){
+  if (!l.length) return `<p class="vide">Aucune cotisation à afficher pour l’instant.</p>`;
+  return l.map(c => `<div class="item"><div><b>${esc(c.nom)}</b><small>${esc(mois(c.periode))}</small></div>
+    <div class="droite">${argent(c.montant)}<br><span class="badge ${c.statut}">${c.statut === "paye" ? "Payé" : "En attente"}</span>
+    ${admin ? `<br><button class="second petit" data-id="${c.id}" data-s="${c.statut}" style="margin-top:6px">${c.statut === "paye" ? "Remettre en attente" : "Marquer payé"}</button>` : ""}</div></div>`).join("");
+}
+
+function brancherBoutons(){
+  document.querySelectorAll("button[data-id]").forEach(b => b.onclick = async () => {
+    const paye = b.dataset.s !== "paye";
+    const { error } = await sb.from("cotisations").update({ statut: paye ? "paye" : "en_attente", date_paiement: paye ? aujourdhui() : null }).eq("id", b.dataset.id);
+    if (error) return alert("Modification impossible : " + error.message);
+    await charger(); ecranPrincipal();
+  });
+}
+
+function panneauAdmin(){
+  const opts = membres.map(m => `<option value="${m.id}">${esc(m.nom)}</option>`).join("");
+  return `<details class="carte"><summary>Ajouter un membre</summary>
+    <label for="m-nom">Nom</label><input id="m-nom">
+    <label for="m-email">E-mail</label><input id="m-email" type="email">
+    <label for="m-tel">Téléphone (facultatif)</label><input id="m-tel" type="tel">
+    <div class="ligne"><button id="btn-membre">Ajouter le membre</button></div><div id="msg-m" class="msg"></div></details>
+    <details class="carte"><summary>Enregistrer une cotisation</summary>
+    <label for="c-membre">Membre</label><select id="c-membre">${opts}</select>
+    <label for="c-montant">Montant</label><input id="c-montant" type="number" min="0" step="1" inputmode="numeric">
+    <label for="c-periode">Mois concerné</label><input id="c-periode" type="month" value="${aujourdhui().slice(0,7)}">
+    <label for="c-statut">Statut</label><select id="c-statut"><option value="paye">Payé</option><option value="en_attente">En attente</option></select>
+    <div class="ligne"><button id="btn-cotis">Enregistrer la cotisation</button></div><div id="msg-c" class="msg"></div></details>
+    <div class="carte"><h3>Membres (${membres.length})</h3>${membres.map(m => `<div class="item"><div><b>${esc(m.nom)}</b><small>${esc(m.email)}${m.telephone ? " • " + esc(m.telephone) : ""}</small></div>${m.est_admin ? '<span class="badge paye">Admin</span>' : ""}</div>`).join("")}</div>`;
+}
+
+function brancherAdmin(){
+  document.getElementById("btn-membre").onclick = async () => {
+    const nom = document.getElementById("m-nom").value.trim(), em = document.getElementById("m-email").value.trim();
+    if (!nom || !em) return dire("msg-m", "Renseigne le nom et l’e-mail.");
+    const { error } = await sb.from("membres").insert({ nom, email: em, telephone: document.getElementById("m-tel").value.trim() || null });
+    if (error) return dire("msg-m", "Ajout impossible : " + error.message);
+    await charger(); ecranPrincipal();
+  };
+  document.getElementById("btn-cotis").onclick = async () => {
+    const montant = parseFloat(document.getElementById("c-montant").value);
+    const statut = document.getElementById("c-statut").value;
+    if (!(montant > 0)) return dire("msg-c", "Saisis un montant supérieur à 0.");
+    const { error } = await sb.from("cotisations").insert({
+      membre_id: document.getElementById("c-membre").value, montant,
+      periode: document.getElementById("c-periode").value, statut,
+      date_paiement: statut === "paye" ? aujourdhui() : null });
+    if (error) return dire("msg-c", "Enregistrement impossible : " + error.message);
+    await charger(); ecranPrincipal();
+  };
+}
+
+async function demarrer(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if (!session) return ecranConnexion();
+  await charger(); ecranPrincipal();
+}
+demarrer();
+</script>
+</body>
+</html>
