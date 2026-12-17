@@ -1,213 +1,66 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FAM'UNITY – Cotisations</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&display=swap" rel="stylesheet">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FAM'UNITY - Groupe AJU</title>
 <style>
-:root{--nuit:#14213d;--or:#e9a23b;--fond:#f6f7f9;--sauge:#dce8e2;--corail:#c4513a;--vert:#1f7a5a;--texte:#1d2433;--doux:#5d667a}
-*{box-sizing:border-box}
-body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;margin:0}
-header{background:var(--nuit);color:#fff;padding:28px 20px 24px;border-bottom:6px solid var(--or)}
-.wrap{max-width:720px;margin:0 auto}
-header h1{font-size:2.2rem;font-weight:800;letter-spacing:.02em}
-header h1 span{color:var(--or)}
-.trio{font-size:.8rem;letter-spacing:.12em;margin:4px 0 10px;color:#c9d1e6}
-.slogan{margin:0;font-size:1rem;color:#fff;opacity:.9}
-main{padding:20px}
-.carte{background:#fff;border:1px solid #e1e5ec;border-radius:14px;padding:18px;margin-bottom:16px}
-label{display:block;font-weight:600;margin:12px 0 4px;font-size:.92rem}
-input,select{width:100%;padding:12px;border:1px solid #c5ccd8;border-radius:10px;font:inherit;background:#fff}
-input:focus,select:focus,button:focus-visible{outline:3px solid var(--or);outline-offset:1px}
-button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 16px;cursor:pointer;background:var(--nuit);color:#fff}
-button.second{background:#e8ebf1;color:var(--nuit)}
-button.petit{padding:8px 12px;font-size:.85rem}
-.ligne{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-.ligne>*{flex:1}
-.msg{margin-top:12px;font-size:.92rem;color:var(--corail)}
-.msg.ok{color:var(--vert)}
-.haut{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
-.haut p{margin:0;color:var(--doux)}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
-.stat{background:var(--sauge);border-radius:14px;padding:14px}
-.stat b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:1.3rem}
-.stat.att{background:#f7e3dc}
-.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #edf0f5}
-.item:last-child{border-bottom:0}
-.item small{color:var(--doux);display:block}
-.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.78rem;font-weight:700}
-.paye{background:#d4efe3;color:#145c43}
-.en_attente{background:#fbe0d8;color:#8f3523}
-.droite{text-align:right}
-details{margin-bottom:16px}
-summary{cursor:pointer;font-family:"Bricolage Grotesque",sans-serif;font-weight:600;font-size:1.1rem;padding:6px 0}
-.vide{color:var(--doux);text-align:center;padding:18px 0}
-@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f3f5f7}
+header{background:#0a1a3a;color:white;padding:22px 18px 16px;border-bottom:5px solid #f5a623}
+header h1{margin:0;font-size:36px} header h1 span{color:#f5a623}
+header small{float:right;margin-top:-26px;font-weight:bold}
+header p{letter-spacing:3px;font-size:12px;opacity:.9}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px}
+.top button{border:0;background:#e8ecf3;padding:10px 14px;border-radius:10px;font-weight:bold}
+.cards{display:flex;gap:10px;padding:0 14px}
+.card{flex:1;padding:14px;border-radius:14px}
+.green{background:#d9eee0}.red{background:#ffe3dd}.card b{font-size:20px}
+.box{background:white;margin:14px;border-radius:16px;padding:16px;box-shadow:0 2px 8px #0001}
+input,select,textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;margin:8px 0}
+button.main{width:100%;padding:13px;border:0;border-radius:10px;background:#0a1a3a;color:white;font-weight:bold;margin-top:6px}
+button.orange{background:#f5a623;color:#000}
+.member{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #eee}
+.badge{padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold}
+.paye{background:#d9eee0}.attente{background:#ffe3dd}
+details{margin:12px 14px;background:white;border-radius:14px;padding:12px}
+summary{font-weight:bold;cursor:pointer}
+.galerie{display:flex;gap:8px;flex-wrap:wrap}.galerie img{width:31%;border-radius:10px;height:90px;object-fit:cover}
+nav{display:flex;gap:8px;padding:0 14px}nav button{flex:1;padding:10px;border:0;border-radius:10px;background:white;font-weight:bold}nav button.actif{background:#0a1a3a;color:white}
 </style>
 </head>
 <body>
-<header><div class="wrap">
-<h1>FAM'<span>UNITY</span> <small style="font-size:.4em;font-weight:600;color:#c9d1e6;letter-spacing:.04em;margin-left:6px">groupe AJU</small></h1>
-<p class="trio">FAMILY • FRIENDSHIP • SOLIDARITY</p>
-<p class="slogan">L'amitié nous unit, la famille nous rassemble.</p>
-</div></header>
-<main class="wrap" id="app"></main>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<header><h1>FAM'<span>UNITY</span> <small>groupe AJU</small></h1><p>FAMILY • FRIENDSHIP • SOLIDARITY</p><div>L'amitié nous unit, la famille nous rassemble.</div></header>
+<div class="top"><b>Bonjour Mignon Touré Sidik - ADMIN 👑</b><button onclick="deconnecter()">Se déconnecter</button></div>
+<nav><button id="btnMembres" class="actif" onclick="onglet('membres')">Membres</button><button id="btnActivites" onclick="onglet('activites')">Activités</button><button id="btnGalerie" onclick="onglet('galerie')">Galerie</button></nav>
+<div id="pageMembres">
+<div class="cards"><div class="card green"><b><span id="totalPaye">0</span> F CFA</b><p>déjà payé (<span id="nbPaye">0</span>)</p></div><div class="card red"><b><span id="totalAttente">0</span> F CFA</b><p>en attente (<span id="nbAttente">0</span>)</p></div></div>
+<div class="box"><h2 style="margin:0">Cotisations - 10 000 F / mariage</h2><p>Événement : <b id="eventActuel"></b></p><input id="recherche" placeholder="Chercher un membre..." oninput="afficher()"><div id="liste"></div></div>
+<details><summary>▶ Ajouter un membre</summary><input id="nouveauMembre" placeholder="Nom du membre"><button class="main" onclick="ajouterMembre()">Ajouter le membre</button></details>
+<details><summary>▶ Enregistrer une cotisation (Admin uniquement)</summary><select id="selectMembre"></select><select id="selectMariage"></select><input id="mdpAdmin" type="password" placeholder="Mot de passe Admin - AJU2026"><p>Montant fixe : <b>10 000 F CFA</b> - Aucun argent sur le site, juste suivi.</p><button class="main orange" onclick="enregistrerCotisation()">Valider Payé - 10 000 F</button></details>
+<details><summary>▶ Créer un mariage / événement</summary><input id="nomMariage" placeholder="Ex: Mariage de Kouassi"><input id="dateMariage" type="date"><button class="main" onclick="creerMariage()">Créer l'événement</button></details>
+</div>
+<div id="pageActivites" style="display:none"><div class="box"><h2>Activités du groupe</h2><input id="titreAct" placeholder="Titre activité ex: Réunion mensuelle"><textarea id="descAct" placeholder="Détails, lieu, heure..."></textarea><button class="main" onclick="ajouterActivite()">Publier l'activité</button><div id="listeAct"></div></div></div>
+<div id="pageGalerie" style="display:none"><div class="box"><h2>Galerie photos</h2><input id="lienPhoto" placeholder="Colle le lien d'une photo"><button class="main" onclick="ajouterPhoto()">Ajouter photo</button><div class="galerie" id="galerie"></div></div></div>
 <script>
-const SUPABASE_URL = "https://gtshodfihglxahxirzmq.supabase.co";
-const SUPABASE_KEY = "sb_publishable_pwhfCdKaJerRa7mnqn-aUg_TrJCO5IJ";
-const DEVISE = "XOF";
-
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-const app = document.getElementById("app");
-let me = null, cotis = [], membres = [], filtre = "";
-
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const argent = n => Number(n).toLocaleString("fr-FR", {style:"currency", currency:DEVISE});
-const mois = p => { const [a,m] = String(p).split("-"); const d = new Date(a, (m||1)-1, 1); return isNaN(d) ? p : d.toLocaleDateString("fr-FR",{month:"long",year:"numeric"}); };
-const aujourdhui = () => new Date().toISOString().slice(0,10);
-const dire = (id, texte, ok) => { const e = document.getElementById(id); if(e){ e.textContent = texte; e.className = "msg" + (ok ? " ok" : ""); } };
-
-function ecranConnexion(){
-  app.innerHTML = `<div class="carte">
-    <h2>Connexion</h2>
-    <label for="email">Adresse e-mail</label>
-    <input id="email" type="email" autocomplete="email" placeholder="prenom@exemple.com">
-    <label for="mdp">Mot de passe</label>
-    <input id="mdp" type="password" autocomplete="current-password" placeholder="6 caractères minimum">
-    <div class="ligne">
-      <button id="btn-connexion">Se connecter</button>
-      <button id="btn-inscription" class="second">Créer mon compte</button>
-    </div>
-    <div id="msg" class="msg"></div>
-  </div>`;
-  document.getElementById("btn-connexion").onclick = async () => {
-    const { error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: mdp.value });
-    if (error) return dire("msg", "Connexion impossible : vérifie ton e-mail et ton mot de passe.");
-    demarrer();
-  };
-  document.getElementById("btn-inscription").onclick = async () => {
-    if (mdp.value.length < 6) return dire("msg", "Choisis un mot de passe d’au moins 6 caractères.");
-    const { data, error } = await sb.auth.signUp({ email: email.value.trim(), password: mdp.value });
-    if (error) return dire("msg", "Création impossible : " + error.message);
-    if (data.session) return demarrer();
-    dire("msg", "Compte créé. Ouvre l’e-mail de confirmation reçu, puis reviens te connecter.", true);
-  };
-}
-
-async function charger(){
-  const { data:{ user } } = await sb.auth.getUser();
-  const r1 = await sb.from("membres").select("*").eq("user_id", user.id).maybeSingle();
-  me = r1.data;
-  const r2 = await sb.from("liste_cotisations").select("*").order("periode", {ascending:false});
-  cotis = r2.data || [];
-  membres = [];
-  if (me && me.est_admin){
-    const r3 = await sb.from("membres").select("*").order("nom");
-    membres = r3.data || [];
-  }
-}
-
-function ecranPrincipal(){
-  const admin = me && me.est_admin;
-  const payees = cotis.filter(c => c.statut === "paye");
-  const attente = cotis.filter(c => c.statut !== "paye");
-  const somme = l => l.reduce((t,c) => t + Number(c.montant), 0);
-  const liste = cotis.filter(c => c.nom.toLowerCase().includes(filtre.toLowerCase()));
-
-  let html = `<div class="haut"><p>${me ? "Bonjour " + esc(me.nom) : "Bienvenue"}</p>
-    <button class="second petit" id="btn-sortir">Se déconnecter</button></div>`;
-
-  if (!me) html += `<div class="carte"><b>Ton e-mail n’est pas encore enregistré comme membre.</b>
-    <p class="msg" style="color:var(--doux)">Demande à l’administrateur de t’ajouter, puis crée ton compte avec la même adresse e-mail.</p></div>`;
-
-  html += `<div class="stats">
-    <div class="stat"><b>${argent(somme(payees))}</b>déjà payé (${payees.length})</div>
-    <div class="stat att"><b>${argent(somme(attente))}</b>en attente (${attente.length})</div></div>`;
-
-  html += `<div class="carte"><h2>Cotisations</h2>
-    <label for="cherche">Chercher un membre</label>
-    <input id="cherche" type="search" placeholder="Nom du membre" value="${esc(filtre)}">
-    <div id="liste">${listeHtml(liste, admin)}</div></div>`;
-
-  if (admin) html += panneauAdmin();
-  app.innerHTML = html;
-
-  document.getElementById("btn-sortir").onclick = async () => { await sb.auth.signOut(); ecranConnexion(); };
-  document.getElementById("cherche").oninput = e => {
-    filtre = e.target.value;
-    const l = cotis.filter(c => c.nom.toLowerCase().includes(filtre.toLowerCase()));
-    document.getElementById("liste").innerHTML = listeHtml(l, admin); brancherBoutons();
-  };
-  brancherBoutons();
-  if (admin) brancherAdmin();
-}
-
-function listeHtml(l, admin){
-  if (!l.length) return `<p class="vide">Aucune cotisation à afficher pour l’instant.</p>`;
-  return l.map(c => `<div class="item"><div><b>${esc(c.nom)}</b><small>${esc(mois(c.periode))}</small></div>
-    <div class="droite">${argent(c.montant)}<br><span class="badge ${c.statut}">${c.statut === "paye" ? "Payé" : "En attente"}</span>
-    ${admin ? `<br><button class="second petit" data-id="${c.id}" data-s="${c.statut}" style="margin-top:6px">${c.statut === "paye" ? "Remettre en attente" : "Marquer payé"}</button>` : ""}</div></div>`).join("");
-}
-
-function brancherBoutons(){
-  document.querySelectorAll("button[data-id]").forEach(b => b.onclick = async () => {
-    const paye = b.dataset.s !== "paye";
-    const { error } = await sb.from("cotisations").update({ statut: paye ? "paye" : "en_attente", date_paiement: paye ? aujourdhui() : null }).eq("id", b.dataset.id);
-    if (error) return alert("Modification impossible : " + error.message);
-    await charger(); ecranPrincipal();
-  });
-}
-
-function panneauAdmin(){
-  const opts = membres.map(m => `<option value="${m.id}">${esc(m.nom)}</option>`).join("");
-  return `<details class="carte"><summary>Ajouter un membre</summary>
-    <label for="m-nom">Nom</label><input id="m-nom">
-    <label for="m-email">E-mail</label><input id="m-email" type="email">
-    <label for="m-tel">Téléphone (facultatif)</label><input id="m-tel" type="tel">
-    <div class="ligne"><button id="btn-membre">Ajouter le membre</button></div><div id="msg-m" class="msg"></div></details>
-    <details class="carte"><summary>Enregistrer une cotisation</summary>
-    <label for="c-membre">Membre</label><select id="c-membre">${opts}</select>
-    <label for="c-montant">Montant</label><input id="c-montant" type="number" min="0" step="1" inputmode="numeric">
-    <label for="c-periode">Mois concerné</label><input id="c-periode" type="month" value="${aujourdhui().slice(0,7)}">
-    <label for="c-statut">Statut</label><select id="c-statut"><option value="paye">Payé</option><option value="en_attente">En attente</option></select>
-    <div class="ligne"><button id="btn-cotis">Enregistrer la cotisation</button></div><div id="msg-c" class="msg"></div></details>
-    <div class="carte"><h3>Membres (${membres.length})</h3>${membres.map(m => `<div class="item"><div><b>${esc(m.nom)}</b><small>${esc(m.email)}${m.telephone ? " • " + esc(m.telephone) : ""}</small></div>${m.est_admin ? '<span class="badge paye">Admin</span>' : ""}</div>`).join("")}</div>`;
-}
-
-function brancherAdmin(){
-  document.getElementById("btn-membre").onclick = async () => {
-    const nom = document.getElementById("m-nom").value.trim(), em = document.getElementById("m-email").value.trim();
-    if (!nom || !em) return dire("msg-m", "Renseigne le nom et l’e-mail.");
-    const { error } = await sb.from("membres").insert({ nom, email: em, telephone: document.getElementById("m-tel").value.trim() || null });
-    if (error) return dire("msg-m", "Ajout impossible : " + error.message);
-    await charger(); ecranPrincipal();
-  };
-  document.getElementById("btn-cotis").onclick = async () => {
-    const montant = parseFloat(document.getElementById("c-montant").value);
-    const statut = document.getElementById("c-statut").value;
-    if (!(montant > 0)) return dire("msg-c", "Saisis un montant supérieur à 0.");
-    const { error } = await sb.from("cotisations").insert({
-      membre_id: document.getElementById("c-membre").value, montant,
-      periode: document.getElementById("c-periode").value, statut,
-      date_paiement: statut === "paye" ? aujourdhui() : null });
-    if (error) return dire("msg-c", "Enregistrement impossible : " + error.message);
-    await charger(); ecranPrincipal();
-  };
-}
-
-async function demarrer(){
-  const { data:{ session } } = await sb.auth.getSession();
-  if (!session) return ecranConnexion();
-  await charger(); ecranPrincipal();
-}
-demarrer();
+let defautMembres=["01 - Jeune Hamad Fane","02 - Chao Mao Hassane","03 - Hamed Tussi","04 - Général PCS Kinifo YEO","05 - Moukila Koné Doh","06 - Man Fouss Foussen","07 - Zawane Ibrahim Diakité","08 - Ben Konaté","09 - Mandé Ali","10 - Dankairo Traoré","11 - Salaza Aminou Touré","12 - Boulaye Doucouré","13 - Demsy PCS Adama Sangaré","14 - Mouki PCS Aboubacar Coulibaly","15 - Malik Sangaré","16 - Bouffe Laisse Madou Traoré","17 - Adiaffi Jean Mari","18 - Junior PCS Ismaël YEO","19 - Roro Ib Ouattara","20 - Somé Ismaël Koné","21 - Mignon Touré Sidik - ADMIN","22 - Madou Bah Diallo Mohamed","23 - Mory Traoré","24 - Touré Bachirou","25 - Nani Touré Issouf","26 - Sangaré Seydou","27 - Aminou Sepelelé","28 - Fané Célèbre Adama"];
+let membres=JSON.parse(localStorage.getItem('famunity_membres')||'null');
+if(!membres){membres=defautMembres.map(n=>({nom:n}));}
+let cotisations=JSON.parse(localStorage.getItem('famunity_cotis')||'[]');
+let mariages=JSON.parse(localStorage.getItem('famunity_mariages')||'["Mariage à venir - à préciser"]');
+let activites=JSON.parse(localStorage.getItem('famunity_act')||'[]');
+let photos=JSON.parse(localStorage.getItem('famunity_photos')||'[]');
+const MDP="AJU2026";
+function sauver(){localStorage.setItem('famunity_membres',JSON.stringify(membres));localStorage.setItem('famunity_cotis',JSON.stringify(cotisations));localStorage.setItem('famunity_mariages',JSON.stringify(mariages));localStorage.setItem('famunity_act',JSON.stringify(activites));localStorage.setItem('famunity_photos',JSON.stringify(photos));afficher();}
+function onglet(p){document.getElementById('pageMembres').style.display=p==='membres'?'block':'none';document.getElementById('pageActivites').style.display=p==='activites'?'block':'none';document.getElementById('pageGalerie').style.display=p==='galerie'?'block':'none';['btnMembres','btnActivites','btnGalerie'].forEach(id=>document.getElementById(id).classList.remove('actif'));document.getElementById(p==='membres'?'btnMembres':p==='activites'?'btnActivites':'btnGalerie').classList.add('actif');}
+function ajouterMembre(){let n=document.getElementById('nouveauMembre').value.trim();if(!n)return alert('Mets le nom');membres.push({nom:n});document.getElementById('nouveauMembre').value='';sauver();}
+function creerMariage(){let n=document.getElementById('nomMariage').value;let d=document.getElementById('dateMariage').value;if(!n)return alert('Mets le nom du mariage');mariages.push(n+' - '+d);sauver();}
+function enregistrerCotisation(){if(document.getElementById('mdpAdmin').value!==MDP)return alert('Mot de passe Admin incorrect !');let m=document.getElementById('selectMembre').value;let ev=document.getElementById('selectMariage').value;if(cotisations.find(c=>c.membre===m&&c.mariage===ev))return alert('Déjà payé !');cotisations.push({membre:m,mariage:ev,montant:10000});sauver();alert('Cotisation enregistrée : '+m+' a payé 10 000 F');}
+function ajouterActivite(){let t=document.getElementById('titreAct').value;let d=document.getElementById('descAct').value;if(!t)return alert('Mets un titre');activites.unshift({t,d});document.getElementById('titreAct').value='';document.getElementById('descAct').value='';sauver();}
+function ajouterPhoto(){let l=document.getElementById('lienPhoto').value;if(!l)return alert('Mets un lien photo');photos.unshift(l);document.getElementById('lienPhoto').value='';sauver();}
+function afficher(){let q=(document.getElementById('recherche').value||'').toLowerCase();let sel=document.getElementById('selectMembre');sel.innerHTML='';membres.forEach(m=>{let o=document.createElement('option');o.textContent=m.nom;sel.appendChild(o);});let sel2=document.getElementById('selectMariage');sel2.innerHTML='';mariages.forEach(m=>{let o=document.createElement('option');o.textContent=m;sel2.appendChild(o);});document.getElementById('eventActuel').textContent=mariages[mariages.length-1];let liste=document.getElementById('liste');liste.innerHTML='';membres.filter(m=>m.nom.toLowerCase().includes(q)).forEach(m=>{let ev=mariages[mariages.length-1];let paye=cotisations.find(c=>c.membre===m.nom&&c.mariage===ev);let div=document.createElement('div');div.className='member';div.innerHTML='<b>'+m.nom+'</b> <span class="badge '+(paye?'paye':'attente')+'">'+(paye?'Payé 10 000 F':'En attente 10 000 F')+'</span>';liste.appendChild(div);});let nbPaye=cotisations.filter(c=>c.mariage===mariages[mariages.length-1]).length;let nbAttente=Math.max(0,membres.length-nbPaye);document.getElementById('nbPaye').textContent=nbPaye;document.getElementById('nbAttente').textContent=nbAttente;document.getElementById('totalPaye').textContent=(nbPaye*10000).toLocaleString('fr-FR');document.getElementById('totalAttente').textContent=(nbAttente*10000).toLocaleString('fr-FR');let la=document.getElementById('listeAct');la.innerHTML='';activites.forEach(a=>{let d=document.createElement('div');d.style.cssText='border-bottom:1px solid #eee;padding:10px 0';d.innerHTML='<b>'+a.t+'</b><br>'+a.d;la.appendChild(d);});let g=document.getElementById('galerie');g.innerHTML='';photos.forEach(p=>{let im=document.createElement('img');im.src=p;g.appendChild(im);});}
+function deconnecter(){alert('À bientôt sur FAM’UNITY !');}
+afficher();
 </script>
 </body>
 </html>
