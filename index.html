@@ -27,40 +27,68 @@ details{margin:12px 14px;background:white;border-radius:14px;padding:12px}
 summary{font-weight:bold;cursor:pointer}
 .galerie{display:flex;gap:8px;flex-wrap:wrap}.galerie img{width:31%;border-radius:10px;height:90px;object-fit:cover}
 nav{display:flex;gap:8px;padding:0 14px}nav button{flex:1;padding:10px;border:0;border-radius:10px;background:white;font-weight:bold}nav button.actif{background:#0a1a3a;color:white}
+#login{position:fixed;inset:0;background:#0a1a3a;color:white;display:flex;align-items:center;justify-content:center;padding:20px;z-index:99}
+#login .cardLogin{background:white;color:#000;width:100%;max-width:380px;border-radius:18px;padding:20px}
+#login h2{margin:0;text-align:center}#login h2 span{color:#f5a623}
 </style>
 </head>
 <body>
+
+<!-- ECRAN CONNEXION -->
+<div id="login">
+<div class="cardLogin">
+<h2>FAM'<span>UNITY</span></h2>
+<p style="text-align:center">groupe AJU<br>FAMILY • FRIENDSHIP • SOLIDARITY</p>
+<p><b>1. Choisis ton nom :</b></p>
+<select id="loginNom"></select>
+<p><b>2. Ton code personnel :</b></p>
+<input id="loginCode" type="password" placeholder="Ex: 1234 - 1ère fois tu le crées">
+<p style="font-size:13px;color:#555">1ère connexion : choisis un code et retiens-le.<br>Prochaine fois : mets le même code.<br>Admin (Mignon) : code = AJU2026</p>
+<button class="main" onclick="seConnecter()">Se connecter</button>
+</div>
+</div>
+
+<!-- SITE -->
 <header><h1>FAM'<span>UNITY</span> <small>groupe AJU</small></h1><p>FAMILY • FRIENDSHIP • SOLIDARITY</p><div>L'amitié nous unit, la famille nous rassemble.</div></header>
-<div class="top"><b>Bonjour Mignon Touré Sidik - ADMIN 👑</b><button onclick="deconnecter()">Se déconnecter</button></div>
+<div class="top"><b>Bonjour <span id="nomUser">...</span></b><button onclick="deconnecter()">Se déconnecter</button></div>
 <nav><button id="btnMembres" class="actif" onclick="onglet('membres')">Membres</button><button id="btnActivites" onclick="onglet('activites')">Activités</button><button id="btnGalerie" onclick="onglet('galerie')">Galerie</button></nav>
 <div id="pageMembres">
 <div class="cards"><div class="card green"><b><span id="totalPaye">0</span> F CFA</b><p>déjà payé (<span id="nbPaye">0</span>)</p></div><div class="card red"><b><span id="totalAttente">0</span> F CFA</b><p>en attente (<span id="nbAttente">0</span>)</p></div></div>
 <div class="box"><h2 style="margin:0">Cotisations - 10 000 F / mariage</h2><p>Événement : <b id="eventActuel"></b></p><input id="recherche" placeholder="Chercher un membre..." oninput="afficher()"><div id="liste"></div></div>
-<details><summary>▶ Ajouter un membre</summary><input id="nouveauMembre" placeholder="Nom du membre"><button class="main" onclick="ajouterMembre()">Ajouter le membre</button></details>
-<details><summary>▶ Enregistrer une cotisation (Admin uniquement)</summary><select id="selectMembre"></select><select id="selectMariage"></select><input id="mdpAdmin" type="password" placeholder="Mot de passe Admin - AJU2026"><p>Montant fixe : <b>10 000 F CFA</b> - Aucun argent sur le site, juste suivi.</p><button class="main orange" onclick="enregistrerCotisation()">Valider Payé - 10 000 F</button></details>
-<details><summary>▶ Créer un mariage / événement</summary><input id="nomMariage" placeholder="Ex: Mariage de Kouassi"><input id="dateMariage" type="date"><button class="main" onclick="creerMariage()">Créer l'événement</button></details>
+<div id="zoneAdmin" style="display:none">
+<details><summary>▶ Ajouter un membre (Admin)</summary><input id="nouveauMembre" placeholder="Nom du membre"><button class="main" onclick="ajouterMembre()">Ajouter le membre</button></details>
+<details><summary>▶ Enregistrer une cotisation (Admin)</summary><select id="selectMembre"></select><select id="selectMariage"></select><p>Montant fixe : <b>10 000 F CFA</b> - Aucun argent sur le site, juste suivi.</p><button class="main orange" onclick="enregistrerCotisation()">Valider Payé - 10 000 F</button></details>
+<details><summary>▶ Créer un mariage / événement (Admin)</summary><input id="nomMariage" placeholder="Ex: Mariage de Kouassi"><input id="dateMariage" type="date"><button class="main" onclick="creerMariage()">Créer l'événement</button></details>
+<details><summary>▶ Publier une activité (Admin)</summary><input id="titreAct" placeholder="Titre activité"><textarea id="descAct" placeholder="Détails, lieu, heure..."></textarea><button class="main" onclick="ajouterActivite()">Publier l'activité</button></details>
+<details><summary>▶ Ajouter une photo (Admin)</summary><input id="lienPhoto" placeholder="Colle le lien d'une photo"><button class="main" onclick="ajouterPhoto()">Ajouter photo</button></details>
 </div>
-<div id="pageActivites" style="display:none"><div class="box"><h2>Activités du groupe</h2><input id="titreAct" placeholder="Titre activité ex: Réunion mensuelle"><textarea id="descAct" placeholder="Détails, lieu, heure..."></textarea><button class="main" onclick="ajouterActivite()">Publier l'activité</button><div id="listeAct"></div></div></div>
-<div id="pageGalerie" style="display:none"><div class="box"><h2>Galerie photos</h2><input id="lienPhoto" placeholder="Colle le lien d'une photo"><button class="main" onclick="ajouterPhoto()">Ajouter photo</button><div class="galerie" id="galerie"></div></div></div>
+<p id="msgMembre" style="text-align:center;color:#666;padding:0 14px">Tu es connecté en tant que membre. Tu peux voir, mais seul l'Admin peut modifier.</p>
+</div>
+<div id="pageActivites" style="display:none"><div class="box"><h2>Activités du groupe</h2><div id="listeAct"></div><p id="noAct" style="color:#666">Aucune activité pour l'instant.</p></div></div>
+<div id="pageGalerie" style="display:none"><div class="box"><h2>Galerie photos</h2><div class="galerie" id="galerie"></div></div></div>
+
 <script>
 let defautMembres=["01 - Jeune Hamad Fane","02 - Chao Mao Hassane","03 - Hamed Tussi","04 - Général PCS Kinifo YEO","05 - Moukila Koné Doh","06 - Man Fouss Foussen","07 - Zawane Ibrahim Diakité","08 - Ben Konaté","09 - Mandé Ali","10 - Dankairo Traoré","11 - Salaza Aminou Touré","12 - Boulaye Doucouré","13 - Demsy PCS Adama Sangaré","14 - Mouki PCS Aboubacar Coulibaly","15 - Malik Sangaré","16 - Bouffe Laisse Madou Traoré","17 - Adiaffi Jean Mari","18 - Junior PCS Ismaël YEO","19 - Roro Ib Ouattara","20 - Somé Ismaël Koné","21 - Mignon Touré Sidik - ADMIN","22 - Madou Bah Diallo Mohamed","23 - Mory Traoré","24 - Touré Bachirou","25 - Nani Touré Issouf","26 - Sangaré Seydou","27 - Aminou Sepelelé","28 - Fané Célèbre Adama"];
-let membres=JSON.parse(localStorage.getItem('famunity_membres')||'null');
-if(!membres){membres=defautMembres.map(n=>({nom:n}));}
+let membres=JSON.parse(localStorage.getItem('famunity_membres')||'null'); if(!membres){membres=defautMembres.map(n=>({nom:n}));}
 let cotisations=JSON.parse(localStorage.getItem('famunity_cotis')||'[]');
 let mariages=JSON.parse(localStorage.getItem('famunity_mariages')||'["Mariage à venir - à préciser"]');
 let activites=JSON.parse(localStorage.getItem('famunity_act')||'[]');
 let photos=JSON.parse(localStorage.getItem('famunity_photos')||'[]');
-const MDP="AJU2026";
-function sauver(){localStorage.setItem('famunity_membres',JSON.stringify(membres));localStorage.setItem('famunity_cotis',JSON.stringify(cotisations));localStorage.setItem('famunity_mariages',JSON.stringify(mariages));localStorage.setItem('famunity_act',JSON.stringify(activites));localStorage.setItem('famunity_photos',JSON.stringify(photos));afficher();}
+let codes=JSON.parse(localStorage.getItem('famunity_codes')||'{}');
+let userActuel=localStorage.getItem('famunity_user')||'';
+const MDP_ADMIN="AJU2026";
+function sauver(){localStorage.setItem('famunity_membres',JSON.stringify(membres));localStorage.setItem('famunity_cotis',JSON.stringify(cotisations));localStorage.setItem('famunity_mariages',JSON.stringify(mariages));localStorage.setItem('famunity_act',JSON.stringify(activites));localStorage.setItem('famunity_photos',JSON.stringify(photos));localStorage.setItem('famunity_codes',JSON.stringify(codes));afficher();}
+function initLogin(){let sel=document.getElementById('loginNom');sel.innerHTML='';membres.forEach(m=>{let o=document.createElement('option');o.textContent=m.nom;sel.appendChild(o);}); if(userActuel){document.getElementById('login').style.display='none';document.getElementById('nomUser').textContent=userActuel;let isAdmin=userActuel.includes('Mignon');document.getElementById('zoneAdmin').style.display=isAdmin?'block':'none';document.getElementById('msgMembre').style.display=isAdmin?'none':'block';}}
+function seConnecter(){let nom=document.getElementById('loginNom').value;let code=document.getElementById('loginCode').value.trim();if(!code)return alert('Mets ton code personnel');if(nom.includes('Mignon')){if(code!==MDP_ADMIN)return alert('Code Admin incorrect ! C’est AJU2026');}else{if(codes[nom] && codes[nom]!==code)return alert('Code incorrect pour '+nom+' ! Mets ton ancien code.');if(!codes[nom]){codes[nom]=code;alert('Bienvenue '+nom+' ! Ton code est enregistré : '+code+' - Retiens-le bien.');}}localStorage.setItem('famunity_user',nom);userActuel=nom;sauver();initLogin();}
+function deconnecter(){localStorage.removeItem('famunity_user');location.reload();}
 function onglet(p){document.getElementById('pageMembres').style.display=p==='membres'?'block':'none';document.getElementById('pageActivites').style.display=p==='activites'?'block':'none';document.getElementById('pageGalerie').style.display=p==='galerie'?'block':'none';['btnMembres','btnActivites','btnGalerie'].forEach(id=>document.getElementById(id).classList.remove('actif'));document.getElementById(p==='membres'?'btnMembres':p==='activites'?'btnActivites':'btnGalerie').classList.add('actif');}
-function ajouterMembre(){let n=document.getElementById('nouveauMembre').value.trim();if(!n)return alert('Mets le nom');membres.push({nom:n});document.getElementById('nouveauMembre').value='';sauver();}
+function ajouterMembre(){let n=document.getElementById('nouveauMembre').value.trim();if(!n)return alert('Mets le nom');membres.push({nom:n});document.getElementById('nouveauMembre').value='';sauver();initLogin();}
 function creerMariage(){let n=document.getElementById('nomMariage').value;let d=document.getElementById('dateMariage').value;if(!n)return alert('Mets le nom du mariage');mariages.push(n+' - '+d);sauver();}
-function enregistrerCotisation(){if(document.getElementById('mdpAdmin').value!==MDP)return alert('Mot de passe Admin incorrect !');let m=document.getElementById('selectMembre').value;let ev=document.getElementById('selectMariage').value;if(cotisations.find(c=>c.membre===m&&c.mariage===ev))return alert('Déjà payé !');cotisations.push({membre:m,mariage:ev,montant:10000});sauver();alert('Cotisation enregistrée : '+m+' a payé 10 000 F');}
+function enregistrerCotisation(){let m=document.getElementById('selectMembre').value;let ev=document.getElementById('selectMariage').value;if(cotisations.find(c=>c.membre===m&&c.mariage===ev))return alert('Déjà payé !');cotisations.push({membre:m,mariage:ev,montant:10000});sauver();alert('Cotisation enregistrée : '+m+' a payé 10 000 F');}
 function ajouterActivite(){let t=document.getElementById('titreAct').value;let d=document.getElementById('descAct').value;if(!t)return alert('Mets un titre');activites.unshift({t,d});document.getElementById('titreAct').value='';document.getElementById('descAct').value='';sauver();}
 function ajouterPhoto(){let l=document.getElementById('lienPhoto').value;if(!l)return alert('Mets un lien photo');photos.unshift(l);document.getElementById('lienPhoto').value='';sauver();}
-function afficher(){let q=(document.getElementById('recherche').value||'').toLowerCase();let sel=document.getElementById('selectMembre');sel.innerHTML='';membres.forEach(m=>{let o=document.createElement('option');o.textContent=m.nom;sel.appendChild(o);});let sel2=document.getElementById('selectMariage');sel2.innerHTML='';mariages.forEach(m=>{let o=document.createElement('option');o.textContent=m;sel2.appendChild(o);});document.getElementById('eventActuel').textContent=mariages[mariages.length-1];let liste=document.getElementById('liste');liste.innerHTML='';membres.filter(m=>m.nom.toLowerCase().includes(q)).forEach(m=>{let ev=mariages[mariages.length-1];let paye=cotisations.find(c=>c.membre===m.nom&&c.mariage===ev);let div=document.createElement('div');div.className='member';div.innerHTML='<b>'+m.nom+'</b> <span class="badge '+(paye?'paye':'attente')+'">'+(paye?'Payé 10 000 F':'En attente 10 000 F')+'</span>';liste.appendChild(div);});let nbPaye=cotisations.filter(c=>c.mariage===mariages[mariages.length-1]).length;let nbAttente=Math.max(0,membres.length-nbPaye);document.getElementById('nbPaye').textContent=nbPaye;document.getElementById('nbAttente').textContent=nbAttente;document.getElementById('totalPaye').textContent=(nbPaye*10000).toLocaleString('fr-FR');document.getElementById('totalAttente').textContent=(nbAttente*10000).toLocaleString('fr-FR');let la=document.getElementById('listeAct');la.innerHTML='';activites.forEach(a=>{let d=document.createElement('div');d.style.cssText='border-bottom:1px solid #eee;padding:10px 0';d.innerHTML='<b>'+a.t+'</b><br>'+a.d;la.appendChild(d);});let g=document.getElementById('galerie');g.innerHTML='';photos.forEach(p=>{let im=document.createElement('img');im.src=p;g.appendChild(im);});}
-function deconnecter(){alert('À bientôt sur FAM’UNITY !');}
-afficher();
+function afficher(){let q=(document.getElementById('recherche').value||'').toLowerCase();let sel=document.getElementById('selectMembre');if(sel){sel.innerHTML='';membres.forEach(m=>{let o=document.createElement('option');o.textContent=m.nom;sel.appendChild(o);});}let sel2=document.getElementById('selectMariage');if(sel2){sel2.innerHTML='';mariages.forEach(m=>{let o=document.createElement('option');o.textContent=m;sel2.appendChild(o);});}document.getElementById('eventActuel').textContent=mariages[mariages.length-1];let liste=document.getElementById('liste');liste.innerHTML='';membres.filter(m=>m.nom.toLowerCase().includes(q)).forEach(m=>{let ev=mariages[mariages.length-1];let paye=cotisations.find(c=>c.membre===m.nom&&c.mariage===ev);let div=document.createElement('div');div.className='member';div.innerHTML='<b>'+m.nom+'</b> <span class="badge '+(paye?'paye':'attente')+'">'+(paye?'Payé 10 000 F':'En attente 10 000 F')+'</span>';liste.appendChild(div);});let nbPaye=cotisations.filter(c=>c.mariage===mariages[mariages.length-1]).length;let nbAttente=Math.max(0,membres.length-nbPaye);document.getElementById('nbPaye').textContent=nbPaye;document.getElementById('nbAttente').textContent=nbAttente;document.getElementById('totalPaye').textContent=(nbPaye*10000).toLocaleString('fr-FR');document.getElementById('totalAttente').textContent=(nbAttente*10000).toLocaleString('fr-FR');let la=document.getElementById('listeAct');la.innerHTML='';activites.forEach(a=>{let d=document.createElement('div');d.style.cssText='border-bottom:1px solid #eee;padding:10px 0';d.innerHTML='<b>'+a.t+'</b><br>'+a.d;la.appendChild(d);});document.getElementById('noAct').style.display=activites.length?'none':'block';let g=document.getElementById('galerie');g.innerHTML='';photos.forEach(p=>{let im=document.createElement('img');im.src=p;g.appendChild(im);});}
+initLogin();afficher();
 </script>
 </body>
 </html>
