@@ -33,22 +33,14 @@ nav{display:flex;gap:8px;padding:0 14px}nav button{flex:1;padding:10px;border:0;
 </style>
 </head>
 <body>
-
-<!-- ECRAN CONNEXION -->
-<div id="login">
-<div class="cardLogin">
+<div id="login"><div class="cardLogin">
 <h2>FAM'<span>UNITY</span></h2>
 <p style="text-align:center">groupe AJU<br>FAMILY • FRIENDSHIP • SOLIDARITY</p>
-<p><b>1. Choisis ton nom :</b></p>
-<select id="loginNom"></select>
-<p><b>2. Ton code personnel :</b></p>
-<input id="loginCode" type="password" placeholder="Ex: 1234 - 1ère fois tu le crées">
+<p><b>1. Choisis ton nom :</b></p><select id="loginNom"></select>
+<p><b>2. Ton code personnel :</b></p><input id="loginCode" type="password" placeholder="Ex: 1234 - 1ère fois tu le crées">
 <p style="font-size:13px;color:#555">1ère connexion : choisis un code et retiens-le.<br>Prochaine fois : mets le même code.<br>Admin (Mignon) : code = AJU2026</p>
 <button class="main" onclick="seConnecter()">Se connecter</button>
-</div>
-</div>
-
-<!-- SITE -->
+</div></div>
 <header><h1>FAM'<span>UNITY</span> <small>groupe AJU</small></h1><p>FAMILY • FRIENDSHIP • SOLIDARITY</p><div>L'amitié nous unit, la famille nous rassemble.</div></header>
 <div class="top"><b>Bonjour <span id="nomUser">...</span></b><button onclick="deconnecter()">Se déconnecter</button></div>
 <nav><button id="btnMembres" class="actif" onclick="onglet('membres')">Membres</button><button id="btnActivites" onclick="onglet('activites')">Activités</button><button id="btnGalerie" onclick="onglet('galerie')">Galerie</button></nav>
@@ -66,7 +58,6 @@ nav{display:flex;gap:8px;padding:0 14px}nav button{flex:1;padding:10px;border:0;
 </div>
 <div id="pageActivites" style="display:none"><div class="box"><h2>Activités du groupe</h2><div id="listeAct"></div><p id="noAct" style="color:#666">Aucune activité pour l'instant.</p></div></div>
 <div id="pageGalerie" style="display:none"><div class="box"><h2>Galerie photos</h2><div class="galerie" id="galerie"></div></div></div>
-
 <script>
 let defautMembres=["01 - Jeune Hamad Fane","02 - Chao Mao Hassane","03 - Hamed Tussi","04 - Général PCS Kinifo YEO","05 - Moukila Koné Doh","06 - Man Fouss Foussen","07 - Zawane Ibrahim Diakité","08 - Ben Konaté","09 - Mandé Ali","10 - Dankairo Traoré","11 - Salaza Aminou Touré","12 - Boulaye Doucouré","13 - Demsy PCS Adama Sangaré","14 - Mouki PCS Aboubacar Coulibaly","15 - Malik Sangaré","16 - Bouffe Laisse Madou Traoré","17 - Adiaffi Jean Mari","18 - Junior PCS Ismaël YEO","19 - Roro Ib Ouattara","20 - Somé Ismaël Koné","21 - Mignon Touré Sidik - ADMIN","22 - Madou Bah Diallo Mohamed","23 - Mory Traoré","24 - Touré Bachirou","25 - Nani Touré Issouf","26 - Sangaré Seydou","27 - Aminou Sepelelé","28 - Fané Célèbre Adama"];
 let membres=JSON.parse(localStorage.getItem('famunity_membres')||'null'); if(!membres){membres=defautMembres.map(n=>({nom:n}));}
