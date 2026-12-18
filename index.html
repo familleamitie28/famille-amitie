@@ -31,6 +31,8 @@ button.danger{color:#a3200d}
 details{margin:12px 14px;background:white;border-radius:14px;padding:12px}
 .box details.mar{margin:10px 0;background:#f8f9fb;padding:10px}
 .mar summary small{color:#666;font-weight:normal}
+.mar summary .ttl{display:block}
+.mar summary .gros{display:block;margin-top:6px;font-size:22px;line-height:1.25;color:#0b6b3a}
 summary{font-weight:bold;cursor:pointer}
 .vide{color:#666}
 .galerie{display:flex;gap:8px;flex-wrap:wrap}.galerie img{width:31%;border-radius:10px;height:90px;object-fit:cover}
@@ -190,13 +192,15 @@ function bloc(mar,ouvert){
   const payes=new Set(cotis.filter(c=>c.mariage_id===mar.id).map(c=>c.membre_id));
   const nbP=cot.filter(m=>payes.has(m.id)).length;
   const marie=membres.find(m=>m.id===mar.membre_id);
+  const quand=estPasse(mar)?'a reçu':'a reçu à ce jour';
+  const phrase=marie?esc(nettoyer(marie.nom))+' '+quand+' '+fr(nbP*PRIX)+' F CFA':'Total collecté : '+fr(nbP*PRIX)+' F CFA';
   const entete=marie?'<div class="member"><span><b>Marié :</b> '+esc(marie.nom)+'</span><span class="badge prog">Ne cotise pas</span></div>':'';
   const lignes=cot.map(m=>{
     const p=payes.has(m.id);
     return '<div class="member'+(m.nom===userActuel?' moi':'')+'"><span>'+esc(m.nom)+'</span><span><span class="badge '+(p?'paye':'attente')+'">'+(p?'Payé':'Pas payé')+'</span>'+(admin?'<button class="mini" data-m="'+m.id+'" data-v="'+mar.id+'">'+(p?'Annuler':'Payé')+'</button>':'')+'</span></div>';
   }).join('');
   const sup=admin?'<p><button class="mini danger" data-delmar="'+mar.id+'">Supprimer ce mariage</button></p>':'';
-  return '<details class="mar" data-id="'+mar.id+'"'+(ouvert?' open':'')+'><summary>'+esc(mar.nom)+' - '+jour(mar.date_mariage)+' <small>('+nbP+'/'+cot.length+' payés)</small></summary>'+entete+lignes+sup+'</details>';
+  return '<details class="mar" data-id="'+mar.id+'"'+(ouvert?' open':'')+'><summary><span class="ttl">'+esc(mar.nom)+' - '+jour(mar.date_mariage)+' <small>('+nbP+'/'+cot.length+' payés)</small></span><span class="gros">'+phrase+'</span></summary>'+entete+lignes+sup+'</details>';
 }
 function afficher(){
   const q=($('recherche').value||'').toLowerCase();
