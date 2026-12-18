@@ -23,10 +23,11 @@ input,select,textarea{width:100%;padding:12px;border:1px solid #ddd;border-radiu
 button.main{width:100%;padding:13px;border:0;border-radius:10px;background:#0a1a3a;color:white;font-weight:bold;margin-top:6px}
 button.orange{background:#f5a623;color:#000}
 button.mini{border:0;border-radius:8px;padding:6px 10px;background:#e8ecf3;font-weight:bold;margin-left:6px}
+button.danger{color:#a3200d}
 .member{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:10px 0;border-bottom:1px solid #eee}
 .member.moi{background:#fff6df;border-radius:8px;padding-left:8px;padding-right:8px}
 .badge{padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold}
-.paye{background:#d9eee0}.attente{background:#ffe3dd}
+.paye{background:#d9eee0}.attente{background:#ffe3dd}.prog{background:#fff0c9}
 details{margin:12px 14px;background:white;border-radius:14px;padding:12px}
 .box details.mar{margin:10px 0;background:#f8f9fb;padding:10px}
 .mar summary small{color:#666;font-weight:normal}
@@ -78,8 +79,8 @@ nav{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px}nav button{flex:1 1 28%;p
 
 <div id="zoneAdmin" style="display:none">
 <details><summary>▶ Ajouter un membre (Admin)</summary><input id="nouveauMembre" placeholder="Nom du membre"><button class="main" onclick="ajouterMembre()">Ajouter le membre</button></details>
+<details id="detProg"><summary>▶ Programmer un mariage (Admin)</summary><select id="mariageMembre"></select><input id="nomMariage" placeholder="Nom (facultatif)"><input id="dateMariage" type="date"><p style="font-size:13px;color:#555">Choisis le membre qui se marie, puis la date. Le nom se remplit tout seul. Une date déjà passée classe le mariage dans « Mariages passés ».</p><button class="main" onclick="creerMariage()">Programmer le mariage</button></details>
 <details><summary>▶ Enregistrer une cotisation (Admin)</summary><select id="selectMembre"></select><select id="selectMariage"></select><p>Montant fixe : <b>10 000 F CFA</b> - Aucun argent sur le site, juste suivi.</p><button class="main orange" onclick="enregistrerCotisation()">Valider Payé - 10 000 F</button></details>
-<details><summary>▶ Créer un mariage / événement (Admin)</summary><input id="nomMariage" placeholder="Ex: Mariage de Kouassi"><input id="dateMariage" type="date"><p style="font-size:13px;color:#555">Une date déjà passée classe le mariage dans « Mariages passés ». Sans date, ou avec une date à venir, il reste « en cours ».</p><button class="main" onclick="creerMariage()">Créer l'événement</button></details>
 <details><summary>▶ Publier une activité (Admin)</summary><input id="titreAct" placeholder="Titre activité"><textarea id="descAct" placeholder="Détails, lieu, heure..."></textarea><button class="main" onclick="ajouterActivite()">Publier l'activité</button></details>
 <details><summary>▶ Ajouter une photo (Admin)</summary><input id="lienPhoto" placeholder="Colle le lien d'une photo"><button class="main" onclick="ajouterPhoto()">Ajouter photo</button></details>
 </div>
@@ -97,6 +98,7 @@ const ouverts=new Set();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fr=n=>Number(n).toLocaleString('fr-FR');
+const nettoyer=s=>String(s).replace(/^\d+\s*-\s*/,'').replace(/\s*-\s*ADMIN$/,'');
 const aujourdhui=()=>new Date().toISOString().slice(0,10);
 const jour=d=>d?new Date(d+'T00:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'date à préciser';
 const estPasse=m=>!!m.date_mariage&&m.date_mariage<aujourdhui();
@@ -116,8 +118,9 @@ async function charger(){
 }
 function remplirListes(){
   const ln=$('loginNom');if(ln&&!ln.value)ln.innerHTML=membres.map(m=>'<option>'+esc(m.nom)+'</option>').join('');
-  const sm=$('selectMembre'),sv=sm.value;
-  sm.innerHTML=membres.map(m=>'<option value="'+m.id+'">'+esc(m.nom)+'</option>').join('');if(sv)sm.value=sv;
+  const opts=membres.map(m=>'<option value="'+m.id+'">'+esc(m.nom)+'</option>').join('');
+  const sm=$('selectMembre'),sv=sm.value;sm.innerHTML=opts;if(sv)sm.value=sv;
+  const mm=$('mariageMembre'),mv2=mm.value;mm.innerHTML='<option value="">Autre événement (sans membre)</option>'+opts;if(mv2)mm.value=mv2;
   const sel=$('selectMariage'),mv=sel.value;
   sel.innerHTML=mariages.map(m=>'<option value="'+m.id+'">'+esc(m.nom)+' - '+jour(m.date_mariage)+'</option>').join('');
   const enc=mariages.filter(m=>!estPasse(m));
@@ -157,7 +160,17 @@ async function modifierMembre(id){
   if(!nom||nom===m.nom)return;
   await ecrire(sb.from('fu_membres').update({nom}).eq('id',id));
 }
-async function creerMariage(){const n=$('nomMariage').value.trim(),d=$('dateMariage').value;if(!n)return alert('Mets le nom du mariage');if(await ecrire(sb.from('fu_mariages').insert({nom:n,date_mariage:d||null}))){$('nomMariage').value='';$('dateMariage').value='';}}
+async function creerMariage(){
+  const mid=+$('mariageMembre').value||null,m=membres.find(x=>x.id===mid),d=$('dateMariage').value;
+  let n=$('nomMariage').value.trim();
+  if(!n&&m)n='Mariage de '+nettoyer(m.nom);
+  if(!n)return alert('Choisis un membre ou mets un nom');
+  if(await ecrire(sb.from('fu_mariages').insert({nom:n,date_mariage:d||null,membre_id:mid}))){$('nomMariage').value='';$('dateMariage').value='';$('mariageMembre').value='';alert('Mariage programmé : '+n);}
+}
+async function supprimerMariage(id){
+  if(!confirm('Supprimer ce mariage et toutes ses cotisations ?'))return;
+  await ecrire(sb.from('fu_mariages').delete().eq('id',id));
+}
 async function enregistrerCotisation(){
   const m=+$('selectMembre').value,ev=+$('selectMariage').value;
   if(!m||!ev)return alert('Choisis un membre et un mariage');
@@ -176,12 +189,16 @@ function bloc(mar,ouvert){
     const p=payes.has(m.id);
     return '<div class="member'+(m.nom===userActuel?' moi':'')+'"><span>'+esc(m.nom)+'</span><span><span class="badge '+(p?'paye':'attente')+'">'+(p?'Payé':'Pas payé')+'</span>'+(admin?'<button class="mini" data-m="'+m.id+'" data-v="'+mar.id+'">'+(p?'Annuler':'Payé')+'</button>':'')+'</span></div>';
   }).join('');
-  return '<details class="mar" data-id="'+mar.id+'"'+(ouvert?' open':'')+'><summary>'+esc(mar.nom)+' - '+jour(mar.date_mariage)+' <small>('+payes.size+'/'+membres.length+' payés)</small></summary>'+lignes+'</details>';
+  const sup=admin?'<p><button class="mini danger" data-delmar="'+mar.id+'">Supprimer ce mariage</button></p>':'';
+  return '<details class="mar" data-id="'+mar.id+'"'+(ouvert?' open':'')+'><summary>'+esc(mar.nom)+' - '+jour(mar.date_mariage)+' <small>('+payes.size+'/'+membres.length+' payés)</small></summary>'+lignes+sup+'</details>';
 }
 function afficher(){
   const q=($('recherche').value||'').toLowerCase();
   $('nbMembres').textContent=membres.length;
-  $('liste').innerHTML=membres.filter(m=>m.nom.toLowerCase().includes(q)).map(m=>'<div class="member'+(m.nom===userActuel?' moi':'')+'"><span>'+esc(m.nom)+'</span>'+(admin?'<button class="mini" data-edit="'+m.id+'">Modifier</button>':'')+'</div>').join('');
+  $('liste').innerHTML=membres.filter(m=>m.nom.toLowerCase().includes(q)).map(m=>{
+    const pro=mariages.find(x=>x.membre_id===m.id&&!estPasse(x));
+    return '<div class="member'+(m.nom===userActuel?' moi':'')+'"><span>'+esc(m.nom)+'</span><span>'+(pro?'<span class="badge prog">Mariage : '+jour(pro.date_mariage)+'</span>':'')+(admin?'<button class="mini" data-prog="'+m.id+'">Programmer</button><button class="mini" data-edit="'+m.id+'">Modifier</button>':'')+'</span></div>';
+  }).join('');
   const passes=mariages.filter(estPasse).sort((a,b)=>b.date_mariage.localeCompare(a.date_mariage));
   const enc=mariages.filter(m=>!estPasse(m)).sort((a,b)=>(a.date_mariage||'9999').localeCompare(b.date_mariage||'9999'));
   $('passes').innerHTML=passes.length?passes.map(m=>bloc(m,ouverts.has(String(m.id)))).join(''):'<p class="vide">Aucun mariage passé pour l’instant.</p>';
@@ -197,6 +214,8 @@ function afficher(){
 document.addEventListener('click',e=>{
   const b=e.target.closest('button[data-m]');if(b)basculerPaiement(+b.dataset.m,+b.dataset.v);
   const d=e.target.closest('button[data-edit]');if(d)modifierMembre(+d.dataset.edit);
+  const p=e.target.closest('button[data-prog]');if(p){$('mariageMembre').value=p.dataset.prog;const dp=$('detProg');dp.open=true;dp.scrollIntoView({behavior:'smooth'});}
+  const s=e.target.closest('button[data-delmar]');if(s)supprimerMariage(+s.dataset.delmar);
 });
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.id){if(d.open)ouverts.add(d.dataset.id);else ouverts.delete(d.dataset.id);}},true);
 
