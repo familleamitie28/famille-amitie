@@ -41,12 +41,14 @@ nav{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px}nav button{flex:1 1 28%;p
 #login{position:fixed;inset:0;background:#0a1a3a;color:white;display:flex;align-items:center;justify-content:center;padding:20px;z-index:99}
 #login .cardLogin{background:white;color:#000;width:100%;max-width:380px;border-radius:18px;padding:20px}
 #login h2{margin:0;text-align:center}#login h2 span{color:#f5a623}
+#statut{font-size:13px;text-align:center;color:#a3200d;margin:10px 0 0}
 </style>
 </head>
 <body>
 <div id="login"><div class="cardLogin">
 <h2>FAM'<span>UNITY</span></h2>
 <p style="text-align:center">groupe AJU<br>FAMILY • FRIENDSHIP • SOLIDARITY</p>
+<p id="statut" style="color:#555">Chargement de la liste des membres...</p>
 <div id="loginMembre">
 <p><b>Choisis ton nom :</b></p><select id="loginNom"></select>
 <button class="main" onclick="entrer()">Entrer</button>
@@ -61,4 +63,115 @@ nav{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px}nav button{flex:1 1 28%;p
 </div>
 <p id="loginMsg" style="color:#c0392b;font-size:13px;text-align:center"></p>
 </div></div>
-<header><h1>FAM'<span>UNITY</span> <small>groupe AJU</small></h1><p>FAMILY • FRIENDSHIP • SOLIDARITY</p>
+<header><h1>FAM'<span>UNITY</span> <small>groupe AJU</small></h1><p>FAMILY • FRIENDSHIP • SOLIDARITY</p><div>L'amitié nous unit, la famille nous rassemble.</div></header>
+<div class="top"><b>Bonjour <span id="nomUser">...</span></b><button onclick="deconnecter()">Se déconnecter</button></div>
+<nav><button id="btnMembres" class="actif" onclick="onglet('membres')">Membres</button><button id="btnPasses" onclick="onglet('passes')">Mariages passés</button><button id="btnEncours" onclick="onglet('encours')">En cours</button><button id="btnCredits" onclick="onglet('credits')">Crédits</button><button id="btnActivites" onclick="onglet('activites')">Activités</button></nav>
+<div id="erreur"></div>
+
+<div id="pageMembres"><div class="box"><h2>Membres (<span id="nbMembres">0</span>)</h2>
+<input id="recherche" placeholder="Chercher un membre..." oninput="afficher()"><div id="liste"></div></div></div>
+
+<div id="pagePasses" style="display:none"><div class="box"><h2>Mariages passés</h2><div id="passes"></div></div></div>
+
+<div id="pageEncours" style="display:none">
+<div class="cards" style="margin-top:14px"><div class="card green"><b><span id="totalPaye">0</span> F CFA</b><p>déjà payé (<span id="nbPaye">0</span>)</p></div><div class="card red"><b><span id="totalAttente">0</span> F CFA</b><p>pas encore payé (<span id="nbAttente">0</span>)</p></div></div>
+<p class="note">Totaux du ou des mariages en cours. Cotisation : 10 000 F par mariage, sauf pour le marié.</p>
+<div class="box"><h2>Mariage(s) en cours</h2><div id="encours"></div></div></div>
+
+<div id="pageCredits" style="display:none">
+<div class="cards" style="margin-top:14px"><div class="card red"><b><span id="totalCredit">0</span> F CFA</b><p>à récupérer (<span id="nbCredit">0</span> membres)</p></div><div class="card green"><b id="nbAJour">0</b><p>membres à jour</p></div></div>
+<p class="note">Cotisations non payées des mariages déjà passés. Le marié ne cotise pas pour son propre mariage.</p>
+<div class="box"><h2>Membres à crédit</h2><div id="credits"></div></div></div>
+
+<div id="pageActivites" style="display:none"><div class="box"><h2>Activités du groupe</h2><div id="listeAct"></div><p id="noAct" style="color:#666">Aucune activité pour l’instant.</p></div></div>
+
+<div id="zoneAdmin" style="display:none">
+<details><summary>▶ Ajouter un membre (Admin)</summary><input id="nouveauMembre" placeholder="Nom du membre"><button class="main" onclick="ajouterMembre()">Ajouter le membre</button></details>
+<details id="detProg"><summary>▶ Programmer un mariage (Admin)</summary><select id="mariageMembre"></select><input id="nomMariage" placeholder="Nom (facultatif)"><input id="dateMariage" type="date"><p style="font-size:13px;color:#555">Choisis le membre qui se marie, puis la date. Le nom se remplit tout seul. Une date déjà passée classe le mariage dans « Mariages passés ».</p><button class="main" onclick="creerMariage()">Programmer le mariage</button></details>
+<details><summary>▶ Enregistrer une cotisation (Admin)</summary><select id="selectMembre"></select><select id="selectMariage"></select><p>Montant fixe : <b>10 000 F CFA</b> - Aucun argent sur le site, juste suivi.</p><button class="main orange" onclick="enregistrerCotisation()">Valider Payé - 10 000 F</button></details>
+<details><summary>▶ Publier une activité (Admin)</summary><input id="titreAct" placeholder="Titre activité"><textarea id="descAct" placeholder="Détails, lieu, heure..."></textarea><button class="main" onclick="ajouterActivite()">Publier l'activité</button></details>
+</div>
+<p id="msgMembre" style="text-align:center;color:#666;padding:0 14px">Tu es connecté en tant que membre. Tu peux voir, mais seul l’admin peut modifier.</p>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SUPABASE_URL="https://gtshodfihglxahxirzmq.supabase.co";
+const SUPABASE_KEY="sb_publishable_pwhfCdKaJerRa7mnqn-aUg_TrJCO5IJ";
+const PRIX=10000;
+let sb;
+let membres=[],mariages=[],cotis=[],activites=[];
+let userActuel=localStorage.getItem('famunity_user')||'',admin=false;
+const ouverts=new Set();
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fr=n=>Number(n).toLocaleString('fr-FR');
+const nettoyer=s=>String(s).replace(/^\d+\s*-\s*/,'').replace(/\s*-\s*ADMIN$/,'');
+const aujourdhui=()=>new Date().toISOString().slice(0,10);
+const jour=d=>d?new Date(d+'T00:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'date à préciser';
+const estPasse=m=>!!m.date_mariage&&m.date_mariage<aujourdhui();
+function statut(t){const s=$('statut');s.textContent=t;s.style.color=t&&t.indexOf('Chargement')===0?'#555':'#a3200d';}
+function erreur(t){$('erreur').textContent=t;$('erreur').style.display=t?'block':'none';statut(t);}
+function chargerScript(u){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=ko;document.head.appendChild(s);});}
+
+async function charger(){
+  const r=await Promise.all([
+    sb.from('fu_membres').select('*').order('id'),
+    sb.from('fu_mariages').select('*').order('id'),
+    sb.from('fu_cotisations').select('*'),
+    sb.from('fu_activites').select('*').order('id',{ascending:false})]);
+  const e=r.find(x=>x.error);
+  erreur(e?'Chargement impossible : '+e.error.message:'');
+  [membres,mariages,cotis,activites]=r.map(x=>x.data||[]);
+  remplirListes();afficher();
+}
+function remplirListes(){
+  const ln=$('loginNom');if(ln&&!ln.value)ln.innerHTML=membres.map(m=>'<option>'+esc(m.nom)+'</option>').join('');
+  const opts=membres.map(m=>'<option value="'+m.id+'">'+esc(m.nom)+'</option>').join('');
+  const sm=$('selectMembre'),sv=sm.value;sm.innerHTML=opts;if(sv)sm.value=sv;
+  const mm=$('mariageMembre'),mv2=mm.value;mm.innerHTML='<option value="">Autre événement (sans membre)</option>'+opts;if(mv2)mm.value=mv2;
+  const sel=$('selectMariage'),mv=sel.value;
+  sel.innerHTML=mariages.map(m=>'<option value="'+m.id+'">'+esc(m.nom)+' - '+jour(m.date_mariage)+'</option>').join('');
+  const enc=mariages.filter(m=>!estPasse(m));
+  sel.value=mv||(enc.length?enc[enc.length-1].id:'');
+}
+function mode(){
+  $('login').style.display='none';
+  $('nomUser').textContent=admin?'Administrateur':userActuel;
+  $('zoneAdmin').style.display=admin?'block':'none';
+  $('msgMembre').style.display=admin?'none':'block';
+}
+function basculer(a){$('loginMembre').style.display=a?'none':'block';$('loginAdmin').style.display=a?'block':'none';$('loginMsg').textContent='';}
+function entrer(){const n=$('loginNom').value;if(!n){statut('La liste des noms n’est pas chargée. Recharge la page.');return;}userActuel=n;localStorage.setItem('famunity_user',n);mode();afficher();}
+async function verifierAdmin(uid){const {data}=await sb.from('membres').select('est_admin').eq('user_id',uid).maybeSingle();return !!(data&&data.est_admin);}
+async function connexionAdmin(){
+  if(!sb)return $('loginMsg').textContent='Le site n’est pas encore chargé. Recharge la page.';
+  const {data,error}=await sb.auth.signInWithPassword({email:$('admEmail').value.trim(),password:$('admMdp').value});
+  if(error)return $('loginMsg').textContent='Connexion impossible : vérifie ton e-mail et ton mot de passe.';
+  if(!(await verifierAdmin(data.user.id))){await sb.auth.signOut();return $('loginMsg').textContent='Ce compte n’a pas les droits administrateur.';}
+  admin=true;mode();afficher();
+}
+async function deconnecter(){if(sb)await sb.auth.signOut();localStorage.removeItem('famunity_user');location.reload();}
+const PAGES=['membres','passes','encours','credits','activites'];
+function onglet(p){
+  PAGES.forEach(k=>{const K=k[0].toUpperCase()+k.slice(1);$('page'+K).style.display=k===p?'block':'none';$('btn'+K).classList.toggle('actif',k===p);});
+}
+async function ecrire(req){
+  const {error}=await req;
+  if(error){alert(error.code==='23505'?'Déjà enregistré !':'Action impossible : '+error.message);return false;}
+  await charger();return true;
+}
+async function ajouterMembre(){const n=$('nouveauMembre').value.trim();if(!n)return alert('Mets le nom');if(await ecrire(sb.from('fu_membres').insert({nom:n})))$('nouveauMembre').value='';}
+async function modifierMembre(id){
+  const m=membres.find(x=>x.id===id);if(!m)return;
+  const n=prompt('Nouveau nom du membre :',m.nom);
+  if(n===null)return;
+  const nom=n.trim();
+  if(!nom||nom===m.nom)return;
+  await ecrire(sb.from('fu_membres').update({nom}).eq('id',id));
+}
+async function creerMariage(){
+  const mid=+$('mariageMembre').value||null,m=membres.find(x=>x.id===mid),d=$('dateMariage').value;
+  let n=$('nomMariage').value.trim();
+  if(!n&&m)n='Mariage de '+nettoyer(m.nom);
+  if(!n)return alert('Choisis un membre ou mets un nom');
+  if(await ecrire(sb.from('fu_mariages
