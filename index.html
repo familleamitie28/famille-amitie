@@ -30,21 +30,18 @@ button.danger{color:#a3200d}
 .paye{background:#d9eee0}.attente{background:#ffe3dd}.prog{background:#fff0c9}
 details{margin:12px 14px;background:white;border-radius:14px;padding:12px}
 .box details.mar{margin:10px 0;background:#f8f9fb;padding:10px}
+.box details.mar.moi{background:#fff6df}
 .mar summary small{color:#666;font-weight:normal}
 .mar summary .ttl{display:block}
 .mar summary .gros{display:block;margin-top:6px;font-size:22px;line-height:1.25;color:#0b6b3a}
 summary{font-weight:bold;cursor:pointer}
 .vide{color:#666}
 .galerie{display:flex;gap:8px;flex-wrap:wrap}.galerie img{width:31%;border-radius:10px;height:90px;object-fit:cover}
-.galerie .photo-box{position:relative;width:31%}
-.galerie .photo-box img{width:100%}
-.galerie .photo-box button{position:absolute;top:4px;right:4px;border:0;background:#ff4444;color:white;border-radius:50%;width:24px;height:24px;font-weight:bold}
 nav{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px}nav button{flex:1 1 28%;padding:10px;border:0;border-radius:10px;background:white;font-weight:bold}nav button.actif{background:#0a1a3a;color:white}
 #erreur{display:none;margin:12px 14px;padding:10px;border-radius:10px;background:#ffe3dd;color:#8f1d0d;font-size:14px}
 #login{position:fixed;inset:0;background:#0a1a3a;color:white;display:flex;align-items:center;justify-content:center;padding:20px;z-index:99}
 #login .cardLogin{background:white;color:#000;width:100%;max-width:380px;border-radius:18px;padding:20px}
 #login h2{margin:0;text-align:center}#login h2 span{color:#f5a623}
-.apercu{width:100%;border-radius:10px;margin-top:6px;display:none}
 </style>
 </head>
 <body>
@@ -67,7 +64,7 @@ nav{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px}nav button{flex:1 1 28%;p
 </div></div>
 <header><h1>FAM'<span>UNITY</span> <small>groupe AJU</small></h1><p>FAMILY • FRIENDSHIP • SOLIDARITY</p><div>L'amitié nous unit, la famille nous rassemble.</div></header>
 <div class="top"><b>Bonjour <span id="nomUser">...</span></b><button onclick="deconnecter()">Se déconnecter</button></div>
-<nav><button id="btnMembres" class="actif" onclick="onglet('membres')">Membres</button><button id="btnPasses" onclick="onglet('passes')">Mariages passés</button><button id="btnEncours" onclick="onglet('encours')">En cours</button><button id="btnActivites" onclick="onglet('activites')">Activités</button><button id="btnGalerie" onclick="onglet('galerie')">Galerie</button></nav>
+<nav><button id="btnMembres" class="actif" onclick="onglet('membres')">Membres</button><button id="btnPasses" onclick="onglet('passes')">Mariages passés</button><button id="btnEncours" onclick="onglet('encours')">En cours</button><button id="btnCredits" onclick="onglet('credits')">Crédits</button><button id="btnActivites" onclick="onglet('activites')">Activités</button><button id="btnGalerie" onclick="onglet('galerie')">Galerie</button></nav>
 <div id="erreur"></div>
 
 <div id="pageMembres"><div class="box"><h2>Membres (<span id="nbMembres">0</span>)</h2>
@@ -80,15 +77,20 @@ nav{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px}nav button{flex:1 1 28%;p
 <p class="note">Totaux du ou des mariages en cours. Cotisation : 10 000 F par mariage, sauf pour le marié.</p>
 <div class="box"><h2>Mariage(s) en cours</h2><div id="encours"></div></div></div>
 
+<div id="pageCredits" style="display:none">
+<div class="cards" style="margin-top:14px"><div class="card red"><b><span id="totalCredit">0</span> F CFA</b><p>à récupérer (<span id="nbCredit">0</span> membres)</p></div><div class="card green"><b id="nbAJour">0</b><p>membres à jour</p></div></div>
+<p class="note">Cotisations non payées des mariages déjà passés. Le marié ne cotise pas pour son propre mariage.</p>
+<div class="box"><h2>Membres à crédit</h2><div id="credits"></div></div></div>
+
 <div id="pageActivites" style="display:none"><div class="box"><h2>Activités du groupe</h2><div id="listeAct"></div><p id="noAct" style="color:#666">Aucune activité pour l’instant.</p></div></div>
-<div id="pageGalerie" style="display:none"><div class="box"><h2>Galerie photos</h2><div class="galerie" id="galerie"></div><p id="noPhoto" style="color:#666">Aucune photo pour l’instant.</p></div></div>
+<div id="pageGalerie" style="display:none"><div class="box"><h2>Galerie photos</h2><div class="galerie" id="galerie"></div></div></div>
 
 <div id="zoneAdmin" style="display:none">
 <details><summary>▶ Ajouter un membre (Admin)</summary><input id="nouveauMembre" placeholder="Nom du membre"><button class="main" onclick="ajouterMembre()">Ajouter le membre</button></details>
 <details id="detProg"><summary>▶ Programmer un mariage (Admin)</summary><select id="mariageMembre"></select><input id="nomMariage" placeholder="Nom (facultatif)"><input id="dateMariage" type="date"><p style="font-size:13px;color:#555">Choisis le membre qui se marie, puis la date. Le nom se remplit tout seul. Une date déjà passée classe le mariage dans « Mariages passés ».</p><button class="main" onclick="creerMariage()">Programmer le mariage</button></details>
 <details><summary>▶ Enregistrer une cotisation (Admin)</summary><select id="selectMembre"></select><select id="selectMariage"></select><p>Montant fixe : <b>10 000 F CFA</b> - Aucun argent sur le site, juste suivi.</p><button class="main orange" onclick="enregistrerCotisation()">Valider Payé - 10 000 F</button></details>
-<details><summary>▶ Publier une activité (Admin)</summary><input id="titreAct" placeholder="Titre activité - ex: Réunion du groupe"><input id="dateAct" type="date"><textarea id="descAct" placeholder="Détails, lieu, heure..."></textarea><button class="main" onclick="ajouterActivite()">Publier l'activité</button></details>
-<details><summary>▶ Ajouter une photo (Admin)</summary><p style="font-size:13px;color:#555">Choisis une photo dans ton téléphone, elle sera visible par tous les membres.</p><input id="fichierPhoto" type="file" accept="image/*"><img id="apercuPhoto" class="apercu"><input id="legendePhoto" placeholder="Légende (facultatif) - ex: Mariage de Bilal"><button class="main" onclick="ajouterPhotoFichier()">Ajouter cette photo</button><p style="font-size:12px;color:#888">Astuce : si la photo est très lourde, choisis une photo plus petite, ça ira plus vite.</p></details>
+<details><summary>▶ Publier une activité (Admin)</summary><input id="titreAct" placeholder="Titre activité"><textarea id="descAct" placeholder="Détails, lieu, heure..."></textarea><button class="main" onclick="ajouterActivite()">Publier l'activité</button></details>
+<details><summary>▶ Ajouter une photo (Admin)</summary><input id="lienPhoto" placeholder="Colle le lien d'une photo"><button class="main" onclick="ajouterPhoto()">Ajouter photo</button></details>
 </div>
 <p id="msgMembre" style="text-align:center;color:#666;padding:0 14px">Tu es connecté en tant que membre. Tu peux voir, mais seul l’admin peut modifier.</p>
 
@@ -100,7 +102,6 @@ const PRIX=10000;
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let membres=[],mariages=[],cotis=[],activites=[],photos=[];
 let userActuel=localStorage.getItem('famunity_user')||'',admin=false;
-let photoChoisie='';
 const ouverts=new Set();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -149,7 +150,7 @@ async function connexionAdmin(){
   admin=true;mode();afficher();
 }
 async function deconnecter(){await sb.auth.signOut();localStorage.removeItem('famunity_user');location.reload();}
-const PAGES=['membres','passes','encours','activites','galerie'];
+const PAGES=['membres','passes','encours','credits','activites','galerie'];
 function onglet(p){
   PAGES.forEach(k=>{const K=k[0].toUpperCase()+k.slice(1);$('page'+K).style.display=k===p?'block':'none';$('btn'+K).classList.toggle('actif',k===p);});
 }
@@ -189,35 +190,8 @@ async function basculerPaiement(mid,vid){
   const paye=cotis.some(c=>c.membre_id===mid&&c.mariage_id===vid);
   await ecrire(paye?sb.from('fu_cotisations').delete().eq('membre_id',mid).eq('mariage_id',vid):sb.from('fu_cotisations').insert({membre_id:mid,mariage_id:vid,montant:PRIX}));
 }
-// NOUVEAU : Activité avec date + suppression
-async function ajouterActivite(){
-  const t=$('titreAct').value.trim(),d=$('descAct').value.trim(),dt=$('dateAct').value;
-  if(!t)return alert('Mets un titre');
-  let desc=d;
-  if(dt) desc='📅 '+jour(dt)+(d?' - '+d:'');
-  if(await ecrire(sb.from('fu_activites').insert({titre:t,description:desc}))){$('titreAct').value='';$('descAct').value='';$('dateAct').value='';alert('Activité publiée !');}
-}
-async function supprimerActivite(id){ if(!confirm('Supprimer cette activité ?'))return; await ecrire(sb.from('fu_activites').delete().eq('id',id)); }
-async function supprimerPhoto(id){ if(!confirm('Supprimer cette photo ?'))return; await ecrire(sb.from('fu_photos').delete().eq('id',id)); }
-
-// NOUVEAU : Photo depuis le téléphone, plus besoin de lien
-function reduireImage(dataUrl, cb){
-  const img=new Image();
-  img.onload=()=>{
-    const max=900; let w=img.width,h=img.height;
-    if(w>max){h=h*max/w;w=max;}
-    const c=document.createElement('canvas');c.width=w;c.height=h;
-    c.getContext('2d').drawImage(img,0,0,w,h);
-    cb(c.toDataURL('image/jpeg',0.75));
-  };
-  img.src=dataUrl;
-}
-async function ajouterPhotoFichier(){
-  if(!photoChoisie) return alert('Choisis d’abord une photo dans ton téléphone');
-  const legende=$('legendePhoto').value.trim();
-  const url=legende?photoChoisie+'|LEG:'+legende:photoChoisie;
-  if(await ecrire(sb.from('fu_photos').insert({url}))){photoChoisie='';$('fichierPhoto').value='';$('legendePhoto').value='';$('apercuPhoto').style.display='none';alert('Photo ajoutée ! Tous les membres peuvent la voir.');}
-}
+async function ajouterActivite(){const t=$('titreAct').value.trim(),d=$('descAct').value.trim();if(!t)return alert('Mets un titre');if(await ecrire(sb.from('fu_activites').insert({titre:t,description:d}))){$('titreAct').value='';$('descAct').value='';}}
+async function ajouterPhoto(){const l=$('lienPhoto').value.trim();if(!l)return alert('Mets un lien photo');if(await ecrire(sb.from('fu_photos').insert({url:l})))$('lienPhoto').value='';}
 
 function bloc(mar,ouvert){
   const cot=membres.filter(m=>m.id!==mar.membre_id);
@@ -251,32 +225,26 @@ function afficher(){
   const nbA=Math.max(0,attendu-nbP);
   $('nbPaye').textContent=nbP;$('nbAttente').textContent=nbA;
   $('totalPaye').textContent=fr(nbP*PRIX);$('totalAttente').textContent=fr(nbA*PRIX);
-  $('listeAct').innerHTML=activites.map(a=>'<div style="border-bottom:1px solid #eee;padding:10px 0"><b>'+esc(a.titre)+'</b><br>'+esc(a.description).replace(/\n/g,'<br>')+(admin?' <button class="mini danger" data-delact="'+a.id+'">Supprimer</button>':'')+'</div>').join('');
+  const dettes=membres.map(m=>({m,liste:passes.filter(mar=>mar.membre_id!==m.id&&!cotis.some(c=>c.membre_id===m.id&&c.mariage_id===mar.id))})).filter(x=>x.liste.length).sort((a,b)=>b.liste.length-a.liste.length||a.m.id-b.m.id);
+  $('totalCredit').textContent=fr(dettes.reduce((t,x)=>t+x.liste.length*PRIX,0));
+  $('nbCredit').textContent=dettes.length;
+  $('nbAJour').textContent=passes.length?membres.length-dettes.length:0;
+  $('credits').innerHTML=!passes.length?'<p class="vide">Aucun mariage passé pour l’instant.</p>':dettes.length?dettes.map(x=>{
+    const n=x.liste.length,s=n>1?'s':'';
+    return '<details class="mar'+(x.m.nom===userActuel?' moi':'')+'" data-id="c'+x.m.id+'"'+(ouverts.has('c'+x.m.id)?' open':'')+'><summary><span class="ttl">'+esc(x.m.nom)+'</span><span class="gros" style="color:#a3200d;font-size:18px">'+n+' mariage'+s+' non payé'+s+' - '+fr(n*PRIX)+' F CFA</span></summary>'+x.liste.map(mar=>'<div class="member"><span>'+esc(mar.nom)+' - '+jour(mar.date_mariage)+'</span><span><span class="badge attente">Pas payé</span>'+(admin?'<button class="mini" data-m="'+x.m.id+'" data-v="'+mar.id+'">Payé</button>':'')+'</span></div>').join('')+'</details>';
+  }).join(''):'<p class="vide">Tout le monde est à jour pour les mariages passés.</p>';
+  $('listeAct').innerHTML=activites.map(a=>'<div style="border-bottom:1px solid #eee;padding:10px 0"><b>'+esc(a.titre)+'</b><br>'+esc(a.description).replace(/\n/g,'<br>')+'</div>').join('');
   $('noAct').style.display=activites.length?'none':'block';
-  $('galerie').innerHTML=photos.map(p=>{
-    let url=p.url, leg='';
-    if(url.includes('|LEG:')){const parts=url.split('|LEG:');url=parts[0];leg=parts[1];}
-    return '<div class="photo-box"><img src="'+esc(url)+'" alt="'+esc(leg)+'">'+(leg?'<small>'+esc(leg)+'</small>':'')+(admin?'<button data-delphoto="'+p.id+'">×</button>':'')+'</div>';
-  }).join('');
-  $('noPhoto').style.display=photos.length?'none':'block';
+  $('galerie').innerHTML=photos.map(p=>'<img src="'+esc(p.url)+'" alt="">').join('');
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button[data-m]');if(b)basculerPaiement(+b.dataset.m,+b.dataset.v);
   const d=e.target.closest('button[data-edit]');if(d)modifierMembre(+d.dataset.edit);
   const p=e.target.closest('button[data-prog]');if(p){$('mariageMembre').value=p.dataset.prog;const dp=$('detProg');dp.open=true;dp.scrollIntoView({behavior:'smooth'});}
   const s=e.target.closest('button[data-delmar]');if(s)supprimerMariage(+s.dataset.delmar);
-  const da=e.target.closest('button[data-delact]');if(da)supprimerActivite(+da.dataset.delact);
-  const dp2=e.target.closest('button[data-delphoto]');if(dp2)supprimerPhoto(+dp2.dataset.delphoto);
 });
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.id){if(d.open)ouverts.add(d.dataset.id);else ouverts.delete(d.dataset.id);}},true);
-document.addEventListener('change',e=>{
-  if(e.target.id==='fichierPhoto'){
-    const f=e.target.files[0]; if(!f) return;
-    const r=new FileReader();
-    r.onload=ev=>{ reduireImage(ev.target.result, petit=>{ photoChoisie=petit; $('apercuPhoto').src=petit; $('apercuPhoto').style.display='block'; }); };
-    r.readAsDataURL(f);
-  }
-});
+
 (async function init(){
   await charger();
   const {data:{session}}=await sb.auth.getSession();
@@ -284,3 +252,5 @@ document.addEventListener('change',e=>{
   if(userActuel){mode();afficher();}
 })();
 </script>
+</body>
+</html>
