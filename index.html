@@ -41,7 +41,7 @@ nav{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px}nav button{flex:1 1 28%;p
 #login{position:fixed;inset:0;background:#0a1a3a;color:white;display:flex;align-items:center;justify-content:center;padding:20px;z-index:99}
 #login .cardLogin{background:white;color:#000;width:100%;max-width:380px;border-radius:18px;padding:20px}
 #login h2{margin:0;text-align:center}#login h2 span{color:#f5a623}
-#statut{font-size:13px;text-align:center;color:#a3200d;margin:10px 0 0}
+#statut{font-size:13px;text-align:center;margin:10px 0 0}
 </style>
 </head>
 <body>
@@ -93,14 +93,14 @@ nav{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px}nav button{flex:1 1 28%;p
 </div>
 <p id="msgMembre" style="text-align:center;color:#666;padding:0 14px">Tu es connecté en tant que membre. Tu peux voir, mais seul l’admin peut modifier.</p>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const SUPABASE_URL="https://gtshodfihglxahxirzmq.supabase.co";
 const SUPABASE_KEY="sb_publishable_pwhfCdKaJerRa7mnqn-aUg_TrJCO5IJ";
 const PRIX=10000;
-let sb;
 let membres=[],mariages=[],cotis=[],activites=[];
 let userActuel=localStorage.getItem('famunity_user')||'',admin=false;
+let session=null;
+try{session=JSON.parse(localStorage.getItem('famunity_session')||'null');}catch(e){session=null;}
 const ouverts=new Set();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -109,16 +109,50 @@ const nettoyer=s=>String(s).replace(/^\d+\s*-\s*/,'').replace(/\s*-\s*ADMIN$/,''
 const aujourdhui=()=>new Date().toISOString().slice(0,10);
 const jour=d=>d?new Date(d+'T00:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'date à préciser';
 const estPasse=m=>!!m.date_mariage&&m.date_mariage<aujourdhui();
+const maintenant=()=>Math.floor(Date.now()/1000);
 function statut(t){const s=$('statut');s.textContent=t;s.style.color=t&&t.indexOf('Chargement')===0?'#555':'#a3200d';}
 function erreur(t){$('erreur').textContent=t;$('erreur').style.display=t?'block':'none';statut(t);}
-function chargerScript(u){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=ko;document.head.appendChild(s);});}
+
+function sauverSession(){if(session)localStorage.setItem('famunity_session',JSON.stringify(session));else localStorage.removeItem('famunity_session');}
+function poserSession(d){session={access_token:d.access_token,refresh_token:d.refresh_token,expires_at:d.expires_at||(maintenant()+(d.expires_in||3600)),uid:d.user&&d.user.id};sauverSession();}
+async function appel(url,opts,delai){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),delai||15000);
+  try{return await fetch(url,Object.assign({},opts,{signal:c.signal}));}finally{clearTimeout(t);}
+}
+async function authToken(grant,body){
+  try{
+    const r=await appel(SUPABASE_URL+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const d=await r.json().catch(()=>({}));
+    return {ok:r.ok&&!!d.access_token,data:d};
+  }catch(e){return {ok:false,data:{}};}
+}
+async function rafraichir(){
+  if(!session||session.expires_at>maintenant()+60)return;
+  const r=await authToken('refresh_token',{refresh_token:session.refresh_token});
+  if(r.ok)poserSession(r.data);else{session=null;sauverSession();}
+}
+async function rest(table,o){
+  o=o||{};
+  const method=o.method||'GET';
+  try{
+    await rafraichir();
+    const h={apikey:SUPABASE_KEY,Authorization:'Bearer '+(session?session.access_token:SUPABASE_KEY),'Content-Type':'application/json'};
+    if(method!=='GET')h.Prefer='return=minimal';
+    const r=await appel(SUPABASE_URL+'/rest/v1/'+table+(o.query||''),{method:method,headers:h,body:o.body?JSON.stringify(o.body):undefined});
+    if(!r.ok){let e={};try{e=await r.json();}catch(x){}return {data:null,error:{code:e.code,message:e.message||('Erreur '+r.status)}};}
+    const t=await r.text();
+    return {data:t?JSON.parse(t):null,error:null};
+  }catch(e){
+    return {data:null,error:{code:'reseau',message:'le serveur ne répond pas, vérifie ta connexion Internet'}};
+  }
+}
 
 async function charger(){
   const r=await Promise.all([
-    sb.from('fu_membres').select('*').order('id'),
-    sb.from('fu_mariages').select('*').order('id'),
-    sb.from('fu_cotisations').select('*'),
-    sb.from('fu_activites').select('*').order('id',{ascending:false})]);
+    rest('fu_membres',{query:'?select=*&order=id.asc'}),
+    rest('fu_mariages',{query:'?select=*&order=id.asc'}),
+    rest('fu_cotisations',{query:'?select=*'}),
+    rest('fu_activites',{query:'?select=*&order=id.desc'})]);
   const e=r.find(x=>x.error);
   erreur(e?'Chargement impossible : '+e.error.message:'');
   [membres,mariages,cotis,activites]=r.map(x=>x.data||[]);
@@ -142,36 +176,92 @@ function mode(){
 }
 function basculer(a){$('loginMembre').style.display=a?'none':'block';$('loginAdmin').style.display=a?'block':'none';$('loginMsg').textContent='';}
 function entrer(){const n=$('loginNom').value;if(!n){statut('La liste des noms n’est pas chargée. Recharge la page.');return;}userActuel=n;localStorage.setItem('famunity_user',n);mode();afficher();}
-async function verifierAdmin(uid){const {data}=await sb.from('membres').select('est_admin').eq('user_id',uid).maybeSingle();return !!(data&&data.est_admin);}
+async function verifierAdmin(uid){
+  if(!uid)return false;
+  const r=await rest('membres',{query:'?select=est_admin&user_id=eq.'+uid});
+  return !!(r.data&&r.data[0]&&r.data[0].est_admin);
+}
 async function connexionAdmin(){
-  if(!sb)return $('loginMsg').textContent='Le site n’est pas encore chargé. Recharge la page.';
-  const {data,error}=await sb.auth.signInWithPassword({email:$('admEmail').value.trim(),password:$('admMdp').value});
-  if(error)return $('loginMsg').textContent='Connexion impossible : vérifie ton e-mail et ton mot de passe.';
-  if(!(await verifierAdmin(data.user.id))){await sb.auth.signOut();return $('loginMsg').textContent='Ce compte n’a pas les droits administrateur.';}
+  const r=await authToken('password',{email:$('admEmail').value.trim(),password:$('admMdp').value});
+  if(!r.ok)return $('loginMsg').textContent='Connexion impossible : vérifie ton e-mail et ton mot de passe.';
+  poserSession(r.data);
+  if(!(await verifierAdmin(session.uid))){await fermerSession();return $('loginMsg').textContent='Ce compte n’a pas les droits administrateur.';}
   admin=true;mode();afficher();
 }
-async function deconnecter(){if(sb)await sb.auth.signOut();localStorage.removeItem('famunity_user');location.reload();}
+async function fermerSession(){
+  if(session){try{await appel(SUPABASE_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+session.access_token}},5000);}catch(e){}}
+  session=null;sauverSession();
+}
+async function deconnecter(){await fermerSession();localStorage.removeItem('famunity_user');location.reload();}
 const PAGES=['membres','passes','encours','credits','activites'];
 function onglet(p){
   PAGES.forEach(k=>{const K=k[0].toUpperCase()+k.slice(1);$('page'+K).style.display=k===p?'block':'none';$('btn'+K).classList.toggle('actif',k===p);});
 }
 async function ecrire(req){
-  const {error}=await req;
-  if(error){alert(error.code==='23505'?'Déjà enregistré !':'Action impossible : '+error.message);return false;}
+  const r=await req;
+  if(r.error){alert(r.error.code==='23505'?'Déjà enregistré !':'Action impossible : '+r.error.message);return false;}
   await charger();return true;
 }
-async function ajouterMembre(){const n=$('nouveauMembre').value.trim();if(!n)return alert('Mets le nom');if(await ecrire(sb.from('fu_membres').insert({nom:n})))$('nouveauMembre').value='';}
+async function ajouterMembre(){const n=$('nouveauMembre').value.trim();if(!n)return alert('Mets le nom');if(await ecrire(rest('fu_membres',{method:'POST',body:{nom:n}})))$('nouveauMembre').value='';}
 async function modifierMembre(id){
   const m=membres.find(x=>x.id===id);if(!m)return;
   const n=prompt('Nouveau nom du membre :',m.nom);
   if(n===null)return;
   const nom=n.trim();
   if(!nom||nom===m.nom)return;
-  await ecrire(sb.from('fu_membres').update({nom}).eq('id',id));
+  await ecrire(rest('fu_membres',{method:'PATCH',query:'?id=eq.'+id,body:{nom}}));
 }
 async function creerMariage(){
   const mid=+$('mariageMembre').value||null,m=membres.find(x=>x.id===mid),d=$('dateMariage').value;
   let n=$('nomMariage').value.trim();
   if(!n&&m)n='Mariage de '+nettoyer(m.nom);
   if(!n)return alert('Choisis un membre ou mets un nom');
-  if(await ecrire(sb.from('fu_mariages
+  if(await ecrire(rest('fu_mariages',{method:'POST',body:{nom:n,date_mariage:d||null,membre_id:mid}}))){$('nomMariage').value='';$('dateMariage').value='';$('mariageMembre').value='';alert('Mariage programmé : '+n);}
+}
+async function supprimerMariage(id){
+  if(!confirm('Supprimer ce mariage et toutes ses cotisations ?'))return;
+  await ecrire(rest('fu_mariages',{method:'DELETE',query:'?id=eq.'+id}));
+}
+async function enregistrerCotisation(){
+  const m=+$('selectMembre').value,ev=+$('selectMariage').value;
+  if(!m||!ev)return alert('Choisis un membre et un mariage');
+  const mar=mariages.find(x=>x.id===ev);
+  if(mar&&mar.membre_id===m)return alert('Le marié ne cotise pas pour son propre mariage.');
+  if(await ecrire(rest('fu_cotisations',{method:'POST',body:{membre_id:m,mariage_id:ev,montant:PRIX}})))alert('Cotisation enregistrée : 10 000 F');
+}
+async function basculerPaiement(mid,vid){
+  const paye=cotis.some(c=>c.membre_id===mid&&c.mariage_id===vid);
+  await ecrire(paye?rest('fu_cotisations',{method:'DELETE',query:'?membre_id=eq.'+mid+'&mariage_id=eq.'+vid}):rest('fu_cotisations',{method:'POST',body:{membre_id:mid,mariage_id:vid,montant:PRIX}}));
+}
+async function ajouterActivite(){const t=$('titreAct').value.trim(),d=$('descAct').value.trim();if(!t)return alert('Mets un titre');if(await ecrire(rest('fu_activites',{method:'POST',body:{titre:t,description:d}}))){$('titreAct').value='';$('descAct').value='';}}
+
+function bloc(mar,ouvert){
+  const cot=membres.filter(m=>m.id!==mar.membre_id);
+  const payes=new Set(cotis.filter(c=>c.mariage_id===mar.id).map(c=>c.membre_id));
+  const nbP=cot.filter(m=>payes.has(m.id)).length;
+  const marie=membres.find(m=>m.id===mar.membre_id);
+  const quand=estPasse(mar)?'a reçu':'a reçu à ce jour';
+  const phrase=marie?esc(nettoyer(marie.nom))+' '+quand+' '+fr(nbP*PRIX)+' F CFA':'Total collecté : '+fr(nbP*PRIX)+' F CFA';
+  const entete=marie?'<div class="member"><span><b>Marié :</b> '+esc(marie.nom)+'</span><span class="badge prog">Ne cotise pas</span></div>':'';
+  const lignes=cot.map(m=>{
+    const p=payes.has(m.id);
+    return '<div class="member'+(m.nom===userActuel?' moi':'')+'"><span>'+esc(m.nom)+'</span><span><span class="badge '+(p?'paye':'attente')+'">'+(p?'Payé':'Pas payé')+'</span>'+(admin?'<button class="mini" data-m="'+m.id+'" data-v="'+mar.id+'">'+(p?'Annuler':'Payé')+'</button>':'')+'</span></div>';
+  }).join('');
+  const sup=admin?'<p><button class="mini danger" data-delmar="'+mar.id+'">Supprimer ce mariage</button></p>':'';
+  return '<details class="mar" data-id="'+mar.id+'"'+(ouvert?' open':'')+'><summary><span class="ttl">'+esc(mar.nom)+' - '+jour(mar.date_mariage)+' <small>('+nbP+'/'+cot.length+' payés)</small></span><span class="gros">'+phrase+'</span></summary>'+entete+lignes+sup+'</details>';
+}
+function afficher(){
+  const q=($('recherche').value||'').toLowerCase();
+  $('nbMembres').textContent=membres.length;
+  $('liste').innerHTML=membres.filter(m=>m.nom.toLowerCase().includes(q)).map(m=>{
+    const pro=mariages.find(x=>x.membre_id===m.id&&!estPasse(x));
+    return '<div class="member'+(m.nom===userActuel?' moi':'')+'"><span>'+esc(m.nom)+'</span><span>'+(pro?'<span class="badge prog">Mariage : '+jour(pro.date_mariage)+'</span>':'')+(admin?'<button class="mini" data-prog="'+m.id+'">Programmer</button><button class="mini" data-edit="'+m.id+'">Modifier</button>':'')+'</span></div>';
+  }).join('');
+  const passes=mariages.filter(estPasse).sort((a,b)=>b.date_mariage.localeCompare(a.date_mariage));
+  const enc=mariages.filter(m=>!estPasse(m)).sort((a,b)=>(a.date_mariage||'9999').localeCompare(b.date_mariage||'9999'));
+  $('passes').innerHTML=passes.length?passes.map(m=>bloc(m,ouverts.has(String(m.id)))).join(''):'<p class="vide">Aucun mariage passé pour l’instant.</p>';
+  $('encours').innerHTML=enc.length?enc.map(m=>bloc(m,true)).join(''):'<p class="vide">Aucun mariage en cours pour l’instant.</p>';
+  const encMap=new Map(enc.map(m=>[m.id,m]));
+  const nbP=cotis.filter(c=>{const m=encMap.get(c.mariage_id);return m&&c.membre_id!==m.membre_id;}).length;
+  const attendu=enc.reduce((t,m)=>t+membres.length-(m.membre_id?1:0),0);
+  const nbA=Math.max(0,attendu-
