@@ -149,6 +149,14 @@ async function ecrire(req){
   await charger();return true;
 }
 async function ajouterMembre(){const n=$('nouveauMembre').value.trim();if(!n)return alert('Mets le nom');if(await ecrire(sb.from('fu_membres').insert({nom:n})))$('nouveauMembre').value='';}
+async function modifierMembre(id){
+  const m=membres.find(x=>x.id===id);if(!m)return;
+  const n=prompt('Nouveau nom du membre :',m.nom);
+  if(n===null)return;
+  const nom=n.trim();
+  if(!nom||nom===m.nom)return;
+  await ecrire(sb.from('fu_membres').update({nom}).eq('id',id));
+}
 async function creerMariage(){const n=$('nomMariage').value.trim(),d=$('dateMariage').value;if(!n)return alert('Mets le nom du mariage');if(await ecrire(sb.from('fu_mariages').insert({nom:n,date_mariage:d||null}))){$('nomMariage').value='';$('dateMariage').value='';}}
 async function enregistrerCotisation(){
   const m=+$('selectMembre').value,ev=+$('selectMariage').value;
@@ -173,7 +181,7 @@ function bloc(mar,ouvert){
 function afficher(){
   const q=($('recherche').value||'').toLowerCase();
   $('nbMembres').textContent=membres.length;
-  $('liste').innerHTML=membres.filter(m=>m.nom.toLowerCase().includes(q)).map(m=>'<div class="member'+(m.nom===userActuel?' moi':'')+'"><span>'+esc(m.nom)+'</span></div>').join('');
+  $('liste').innerHTML=membres.filter(m=>m.nom.toLowerCase().includes(q)).map(m=>'<div class="member'+(m.nom===userActuel?' moi':'')+'"><span>'+esc(m.nom)+'</span>'+(admin?'<button class="mini" data-edit="'+m.id+'">Modifier</button>':'')+'</div>').join('');
   const passes=mariages.filter(estPasse).sort((a,b)=>b.date_mariage.localeCompare(a.date_mariage));
   const enc=mariages.filter(m=>!estPasse(m)).sort((a,b)=>(a.date_mariage||'9999').localeCompare(b.date_mariage||'9999'));
   $('passes').innerHTML=passes.length?passes.map(m=>bloc(m,ouverts.has(String(m.id)))).join(''):'<p class="vide">Aucun mariage passé pour l’instant.</p>';
@@ -186,7 +194,10 @@ function afficher(){
   $('noAct').style.display=activites.length?'none':'block';
   $('galerie').innerHTML=photos.map(p=>'<img src="'+esc(p.url)+'" alt="">').join('');
 }
-document.addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b)basculerPaiement(+b.dataset.m,+b.dataset.v);});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-m]');if(b)basculerPaiement(+b.dataset.m,+b.dataset.v);
+  const d=e.target.closest('button[data-edit]');if(d)modifierMembre(+d.dataset.edit);
+});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.id){if(d.open)ouverts.add(d.dataset.id);else ouverts.delete(d.dataset.id);}},true);
 
 (async function init(){
