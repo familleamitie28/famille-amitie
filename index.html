@@ -71,7 +71,7 @@ nav{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px}nav button{flex:1 1 28%;p
 
 <div id="pageEncours" style="display:none">
 <div class="cards" style="margin-top:14px"><div class="card green"><b><span id="totalPaye">0</span> F CFA</b><p>déjà payé (<span id="nbPaye">0</span>)</p></div><div class="card red"><b><span id="totalAttente">0</span> F CFA</b><p>pas encore payé (<span id="nbAttente">0</span>)</p></div></div>
-<p class="note">Totaux du ou des mariages en cours. Cotisation : 10 000 F par mariage.</p>
+<p class="note">Totaux du ou des mariages en cours. Cotisation : 10 000 F par mariage, sauf pour le marié.</p>
 <div class="box"><h2>Mariage(s) en cours</h2><div id="encours"></div></div></div>
 
 <div id="pageActivites" style="display:none"><div class="box"><h2>Activités du groupe</h2><div id="listeAct"></div><p id="noAct" style="color:#666">Aucune activité pour l’instant.</p></div></div>
@@ -174,6 +174,8 @@ async function supprimerMariage(id){
 async function enregistrerCotisation(){
   const m=+$('selectMembre').value,ev=+$('selectMariage').value;
   if(!m||!ev)return alert('Choisis un membre et un mariage');
+  const mar=mariages.find(x=>x.id===ev);
+  if(mar&&mar.membre_id===m)return alert('Le marié ne cotise pas pour son propre mariage.');
   if(await ecrire(sb.from('fu_cotisations').insert({membre_id:m,mariage_id:ev,montant:PRIX})))alert('Cotisation enregistrée : 10 000 F');
 }
 async function basculerPaiement(mid,vid){
@@ -184,13 +186,17 @@ async function ajouterActivite(){const t=$('titreAct').value.trim(),d=$('descAct
 async function ajouterPhoto(){const l=$('lienPhoto').value.trim();if(!l)return alert('Mets un lien photo');if(await ecrire(sb.from('fu_photos').insert({url:l})))$('lienPhoto').value='';}
 
 function bloc(mar,ouvert){
+  const cot=membres.filter(m=>m.id!==mar.membre_id);
   const payes=new Set(cotis.filter(c=>c.mariage_id===mar.id).map(c=>c.membre_id));
-  const lignes=membres.map(m=>{
+  const nbP=cot.filter(m=>payes.has(m.id)).length;
+  const marie=membres.find(m=>m.id===mar.membre_id);
+  const entete=marie?'<div class="member"><span><b>Marié :</b> '+esc(marie.nom)+'</span><span class="badge prog">Ne cotise pas</span></div>':'';
+  const lignes=cot.map(m=>{
     const p=payes.has(m.id);
     return '<div class="member'+(m.nom===userActuel?' moi':'')+'"><span>'+esc(m.nom)+'</span><span><span class="badge '+(p?'paye':'attente')+'">'+(p?'Payé':'Pas payé')+'</span>'+(admin?'<button class="mini" data-m="'+m.id+'" data-v="'+mar.id+'">'+(p?'Annuler':'Payé')+'</button>':'')+'</span></div>';
   }).join('');
   const sup=admin?'<p><button class="mini danger" data-delmar="'+mar.id+'">Supprimer ce mariage</button></p>':'';
-  return '<details class="mar" data-id="'+mar.id+'"'+(ouvert?' open':'')+'><summary>'+esc(mar.nom)+' - '+jour(mar.date_mariage)+' <small>('+payes.size+'/'+membres.length+' payés)</small></summary>'+lignes+sup+'</details>';
+  return '<details class="mar" data-id="'+mar.id+'"'+(ouvert?' open':'')+'><summary>'+esc(mar.nom)+' - '+jour(mar.date_mariage)+' <small>('+nbP+'/'+cot.length+' payés)</small></summary>'+entete+lignes+sup+'</details>';
 }
 function afficher(){
   const q=($('recherche').value||'').toLowerCase();
@@ -203,8 +209,10 @@ function afficher(){
   const enc=mariages.filter(m=>!estPasse(m)).sort((a,b)=>(a.date_mariage||'9999').localeCompare(b.date_mariage||'9999'));
   $('passes').innerHTML=passes.length?passes.map(m=>bloc(m,ouverts.has(String(m.id)))).join(''):'<p class="vide">Aucun mariage passé pour l’instant.</p>';
   $('encours').innerHTML=enc.length?enc.map(m=>bloc(m,true)).join(''):'<p class="vide">Aucun mariage en cours pour l’instant.</p>';
-  const ids=new Set(enc.map(m=>m.id));
-  const nbP=cotis.filter(c=>ids.has(c.mariage_id)).length,nbA=Math.max(0,enc.length*membres.length-nbP);
+  const encMap=new Map(enc.map(m=>[m.id,m]));
+  const nbP=cotis.filter(c=>{const m=encMap.get(c.mariage_id);return m&&c.membre_id!==m.membre_id;}).length;
+  const attendu=enc.reduce((t,m)=>t+membres.length-(m.membre_id?1:0),0);
+  const nbA=Math.max(0,attendu-nbP);
   $('nbPaye').textContent=nbP;$('nbAttente').textContent=nbA;
   $('totalPaye').textContent=fr(nbP*PRIX);$('totalAttente').textContent=fr(nbA*PRIX);
   $('listeAct').innerHTML=activites.map(a=>'<div style="border-bottom:1px solid #eee;padding:10px 0"><b>'+esc(a.titre)+'</b><br>'+esc(a.description).replace(/\n/g,'<br>')+'</div>').join('');
