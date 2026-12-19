@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <title>FAM'UNITY - Groupe AJU</title>
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}
@@ -62,7 +63,11 @@ nav{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px}nav button{flex:1 1 28%;p
 <p style="text-align:center;font-size:13px"><a href="#" onclick="basculer(false);return false">Retour</a></p>
 </div>
 <p id="loginMsg" style="color:#c0392b;font-size:13px;text-align:center"></p>
+<p style="text-align:center;font-size:11px;color:#999;margin:6px 0 0">version 4</p>
 </div></div>
+<script>
+window.onerror=function(m,s,l){var e=document.getElementById('statut');if(e){e.textContent='Erreur du site : '+m+' (ligne '+l+')';e.style.color='#a3200d';}};
+</script>
 <header><h1>FAM'<span>UNITY</span> <small>groupe AJU</small></h1><p>FAMILY • FRIENDSHIP • SOLIDARITY</p><div>L'amitié nous unit, la famille nous rassemble.</div></header>
 <div class="top"><b>Bonjour <span id="nomUser">...</span></b><button onclick="deconnecter()">Se déconnecter</button></div>
 <nav><button id="btnMembres" class="actif" onclick="onglet('membres')">Membres</button><button id="btnPasses" onclick="onglet('passes')">Mariages passés</button><button id="btnEncours" onclick="onglet('encours')">En cours</button><button id="btnCredits" onclick="onglet('credits')">Crédits</button><button id="btnActivites" onclick="onglet('activites')">Activités</button></nav>
@@ -116,7 +121,7 @@ function erreur(t){$('erreur').textContent=t;$('erreur').style.display=t?'block'
 function sauverSession(){if(session)localStorage.setItem('famunity_session',JSON.stringify(session));else localStorage.removeItem('famunity_session');}
 function poserSession(d){session={access_token:d.access_token,refresh_token:d.refresh_token,expires_at:d.expires_at||(maintenant()+(d.expires_in||3600)),uid:d.user&&d.user.id};sauverSession();}
 async function appel(url,opts,delai){
-  const c=new AbortController(),t=setTimeout(()=>c.abort(),delai||15000);
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),delai||12000);
   try{return await fetch(url,Object.assign({},opts,{signal:c.signal}));}finally{clearTimeout(t);}
 }
 async function authToken(grant,body){
@@ -136,7 +141,8 @@ async function rest(table,o){
   const method=o.method||'GET';
   try{
     await rafraichir();
-    const h={apikey:SUPABASE_KEY,Authorization:'Bearer '+(session?session.access_token:SUPABASE_KEY),'Content-Type':'application/json'};
+    const h={apikey:SUPABASE_KEY,'Content-Type':'application/json'};
+    if(session)h.Authorization='Bearer '+session.access_token;
     if(method!=='GET')h.Prefer='return=minimal';
     const r=await appel(SUPABASE_URL+'/rest/v1/'+table+(o.query||''),{method:method,headers:h,body:o.body?JSON.stringify(o.body):undefined});
     if(!r.ok){let e={};try{e=await r.json();}catch(x){}return {data:null,error:{code:e.code,message:e.message||('Erreur '+r.status)}};}
@@ -264,4 +270,36 @@ function afficher(){
   const encMap=new Map(enc.map(m=>[m.id,m]));
   const nbP=cotis.filter(c=>{const m=encMap.get(c.mariage_id);return m&&c.membre_id!==m.membre_id;}).length;
   const attendu=enc.reduce((t,m)=>t+membres.length-(m.membre_id?1:0),0);
-  const nbA=Math.max(0,attendu-
+  const nbA=Math.max(0,attendu-nbP);
+  $('nbPaye').textContent=nbP;$('nbAttente').textContent=nbA;
+  $('totalPaye').textContent=fr(nbP*PRIX);$('totalAttente').textContent=fr(nbA*PRIX);
+  const dettes=membres.map(m=>({m,liste:passes.filter(mar=>mar.membre_id!==m.id&&!cotis.some(c=>c.membre_id===m.id&&c.mariage_id===mar.id))})).filter(x=>x.liste.length).sort((a,b)=>b.liste.length-a.liste.length||a.m.id-b.m.id);
+  $('totalCredit').textContent=fr(dettes.reduce((t,x)=>t+x.liste.length*PRIX,0));
+  $('nbCredit').textContent=dettes.length;
+  $('nbAJour').textContent=passes.length?membres.length-dettes.length:0;
+  $('credits').innerHTML=!passes.length?'<p class="vide">Aucun mariage passé pour l’instant.</p>':dettes.length?dettes.map(x=>{
+    const n=x.liste.length,s=n>1?'s':'';
+    return '<details class="mar'+(x.m.nom===userActuel?' moi':'')+'" data-id="c'+x.m.id+'"'+(ouverts.has('c'+x.m.id)?' open':'')+'><summary><span class="ttl">'+esc(x.m.nom)+'</span><span class="gros" style="color:#a3200d;font-size:18px">'+n+' mariage'+s+' non payé'+s+' - '+fr(n*PRIX)+' F CFA</span></summary>'+x.liste.map(mar=>'<div class="member"><span>'+esc(mar.nom)+' - '+jour(mar.date_mariage)+'</span><span><span class="badge attente">Pas payé</span>'+(admin?'<button class="mini" data-m="'+x.m.id+'" data-v="'+mar.id+'">Payé</button>':'')+'</span></div>').join('')+'</details>';
+  }).join(''):'<p class="vide">Tout le monde est à jour pour les mariages passés.</p>';
+  $('listeAct').innerHTML=activites.map(a=>'<div style="border-bottom:1px solid #eee;padding:10px 0"><b>'+esc(a.titre)+'</b><br>'+esc(a.description).replace(/\n/g,'<br>')+'</div>').join('');
+  $('noAct').style.display=activites.length?'none':'block';
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-m]');if(b)basculerPaiement(+b.dataset.m,+b.dataset.v);
+  const d=e.target.closest('button[data-edit]');if(d)modifierMembre(+d.dataset.edit);
+  const p=e.target.closest('button[data-prog]');if(p){$('mariageMembre').value=p.dataset.prog;const dp=$('detProg');dp.open=true;dp.scrollIntoView({behavior:'smooth'});}
+  const s=e.target.closest('button[data-delmar]');if(s)supprimerMariage(+s.dataset.delmar);
+});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.id){if(d.open)ouverts.add(d.dataset.id);else ouverts.delete(d.dataset.id);}},true);
+
+(async function init(){
+  try{
+    await rafraichir();
+    await charger();
+    if(session&&await verifierAdmin(session.uid)){admin=true;mode();afficher();return;}
+    if(userActuel){mode();afficher();}
+  }catch(e){statut('Erreur : '+(e&&e.message?e.message:e));}
+})();
+</script>
+</body>
+</html>
