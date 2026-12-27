@@ -302,4 +302,18 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.
 })();
 </script>
 </body>
+  <script>
+(function () {
+  function masquer() {
+    document.querySelectorAll('body *:not(script)').forEach(function (el) {
+      var t = el.textContent;
+      if (t.length < 100 && t.includes('a reçu à ce jour')) {
+        el.style.display = 'none';
+      }
+    });
+  }
+  new MutationObserver(masquer).observe(document.body, { childList: true, subtree: true });
+  masquer();
+})();
+</script>
 </html>
